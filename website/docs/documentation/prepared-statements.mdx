@@ -22,7 +22,7 @@ Note that `connection.execute()` will cache the prepared statement for better pe
 
 ## Manual prepare / execute
 
-Manually prepared statements doesn't comes with LRU cache and SHOULD be closed using `statement.close()` instead of `connection.unprepare()`.
+Manually prepared statements doesn't comes with LRU cache and SHOULD be closed using `statement.close()` instead of `connection.unprepare()`. Each `prepare()` call creates a new server-side statement, which stays open until `statement.close()` is called or the connection closes. Unclosed statements count toward the server's `max_prepared_stmt_count` and are not limited by `maxPreparedStatements`.
 
 ```js
 connection.prepare('select ? + ? as tests', (err, statement) => {
@@ -45,7 +45,7 @@ Note that you should not use statement after connection reset (`changeUser()`, [
 
 ## Configuration
 
-`maxPreparedStatements` : Each connection keeps its prepared statements in an LRU cache that grows as statements are prepared, up to this limit. Default is `16000`, and the value must be a positive integer. Once the limit is reached, the least recently used statement is dropped from the cache and `closed`.
+`maxPreparedStatements` : Each connection keeps the statements prepared by `execute()` in an LRU cache that grows as statements are prepared, up to this limit. Default is `16000`, and the value must be a positive integer. Once the limit is reached, the least recently used statement is dropped from the cache and `closed`.
 
 Keep the limit in mind across connections: the MySQL server caps prepared statements for all connections together with [`max_prepared_stmt_count`](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html#sysvar_max_prepared_stmt_count) (default `16382`).
 
@@ -68,7 +68,7 @@ Passing in `undefined` or a `function` will result in an error.
 
 ## Prepared Statements Helper
 
-MySQL2 provides `execute` helper which will prepare and query the statement. You can also manually prepare / unprepare statement with `prepare` / `unprepare` methods.
+MySQL2 provides `execute` helper which will prepare and query the statement. You can also prepare a statement manually with `prepare`, run it with `statement.execute()`, and close it with `statement.close()` when you are done. `unprepare` is only for statements cached by `execute`.
 
 ```js
 connection.execute(

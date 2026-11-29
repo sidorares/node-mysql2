@@ -231,7 +231,7 @@ With MySQL2 you also get the prepared statements. With prepared statements MySQL
 
 - [How prepared statements can protect from SQL Injection attacks](https://stackoverflow.com/questions/8263371/how-can-prepared-statements-protect-from-sql-injection-attacks)
 
-MySQL2 provides `execute` helper which will prepare and query the statement. You can also manually prepare / unprepare statement with `prepare` / `unprepare` methods.
+MySQL2 provides `execute` helper which will prepare and query the statement. You can also prepare a statement manually with `prepare`, run it with `statement.execute()`, and close it with `statement.close()` when you are done. `unprepare` is only for statements cached by `execute`.
 
 > To explore more Prepared Statements and Placeholders examples, please visit the example section [**Prepared Statements**](/docs/examples/queries/prepared-statements).
 

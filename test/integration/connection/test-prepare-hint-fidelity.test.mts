@@ -15,9 +15,9 @@ const hintOf = async (
   connection,
   sql: string
 ) => {
-  connection.connection.unprepare(sql);
-  const statement = (await connection.prepare(sql)).statement;
-  return statement.parameters[0];
+  const prepared = await connection.prepare(sql);
+  await prepared.close();
+  return prepared.statement.parameters[0];
 };
 
 await describe('PREPARE hints: what the server actually reports', async () => {
