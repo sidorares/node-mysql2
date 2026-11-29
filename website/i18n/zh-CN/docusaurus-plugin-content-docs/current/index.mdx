@@ -137,7 +137,7 @@ connection.query(
 
 - [如何防止预处理语句SQL注入攻击](https://stackoverflow.com/questions/8263371/how-can-prepared-statements-protect-from-sql-injection-attacks)
 
-MySQL2 提供了 `execute` 辅助函数，它将准备和查询语句。 您还可以使用 `prepare` / `unprepare` 方法手动准备/取消准备。
+MySQL2 提供了 `execute` 辅助函数，它将准备和查询语句。 您还可以使用 `prepare` 手动准备语句，用 `statement.execute()` 执行，使用完毕后用 `statement.close()` 关闭。`unprepare` 仅用于 `execute` 缓存的语句。
 
 > 更多关于预处理和占位符相关内容，请点击 [**预处理**](/docs/examples/queries/prepared-statements)。
 

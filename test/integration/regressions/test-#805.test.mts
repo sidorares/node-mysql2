@@ -79,4 +79,21 @@ await describe('Regression #805: prepare() does not share statements with the ex
     await statement.close();
     await connection.end();
   });
+
+  await describe('two prepared statements for the same SQL', async () => {
+    const connection = createConnection().promise();
+    const first = await connection.prepare(sql);
+    const second = await connection.prepare(sql);
+
+    await first.close();
+
+    await it('should keep the second statement open', async () => {
+      const [rows] = await second.execute([7]);
+
+      strict.deepEqual(rows, [{ value: 7 }]);
+    });
+
+    await second.close();
+    await connection.end();
+  });
 });
