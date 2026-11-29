@@ -10,6 +10,7 @@ if (`${process.env.MYSQL_CONNECTION_URL}`.includes('pscale_pw_')) {
 }
 
 const value = "C:\\dir\\ it's";
+const attack = "x\\' OR 1=1 -- ";
 
 await describe('NO_BACKSLASH_ESCAPES in the global SQL mode', async () => {
   const admin = createConnection().promise();
@@ -30,6 +31,21 @@ await describe('NO_BACKSLASH_ESCAPES in the global SQL mode', async () => {
       const [rows] = await select;
 
       strict.equal(rows[0].value, value);
+    });
+
+    await connection.end();
+  });
+
+  await describe('a connection without the noBackslashEscapes option', async () => {
+    const connection = createConnection().promise();
+
+    await it('should keep a value that ends in a backslash quote inside its string', async () => {
+      const [rows] = await connection.query<RowDataPacket[]>(
+        "SELECT 1 AS matched FROM DUAL WHERE ? = 'other'",
+        [attack]
+      );
+
+      strict.equal(rows.length, 0);
     });
 
     await connection.end();
