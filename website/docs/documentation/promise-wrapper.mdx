@@ -34,14 +34,14 @@ pool
 ```js
 async function example1() {
   const mysql = require('mysql2/promise');
-  const conn = await mysql.createConnection({ database: test });
+  const conn = await mysql.createConnection({ database: 'test' });
   const [rows, fields] = await conn.execute('select ?+? as sum', [2, 2]);
   await conn.end();
 }
 
 async function example2() {
   const mysql = require('mysql2/promise');
-  const pool = mysql.createPool({ database: test });
+  const pool = mysql.createPool({ database: 'test' });
   // execute in parallel, next console.log in 3 seconds
   await Promise.all([
     pool.query('select sleep(2)'),
@@ -60,7 +60,7 @@ With [Explicit Resource Management](https://github.com/tc39/proposal-explicit-re
 import mysql from 'mysql2/promise';
 
 {
-  await using conn = await mysql.createConnection({ database: test });
+  await using conn = await mysql.createConnection({ database: 'test' });
   const [rows, fields] = await conn.execute('select ?+? as sum', [2, 2]);
   // conn.end() is called automatically when leaving the scope
 }
@@ -70,7 +70,7 @@ import mysql from 'mysql2/promise';
 import mysql from 'mysql2/promise';
 
 {
-  await using pool = mysql.createPool({ database: test });
+  await using pool = mysql.createPool({ database: 'test' });
 
   // execute in parallel, next console.log in 3 seconds
   await Promise.all([
