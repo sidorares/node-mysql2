@@ -309,6 +309,28 @@ await describe('NO_BACKSLASH_ESCAPES', async () => {
     await connection.end();
   });
 
+  await describe('a queued query without a callback behind a mode change', async () => {
+    const callbackConnection = createConnection();
+    const connection = callbackConnection.promise();
+
+    await it('should emit the error instead of sending the query', async () => {
+      const setMode = connection.query(enableMode);
+      const select = callbackConnection.query(
+        `${quoteAfterBackslash}, ? AS other`,
+        ['x']
+      );
+      const outcome = await new Promise<Error | undefined>((resolve) => {
+        select.once('error', resolve);
+        select.once('end', () => resolve(undefined));
+      });
+      await setMode;
+
+      strict.ok(outcome instanceof TypeError);
+    });
+
+    await connection.end();
+  });
+
   await describe('without the noBackslashEscapes option outside the mode', async () => {
     const pool = createPool().promise();
     const escapers = [
