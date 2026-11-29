@@ -281,6 +281,22 @@ await describe('NO_BACKSLASH_ESCAPES', async () => {
     await connection.end();
   });
 
+  await describe('named placeholders in a session in the mode', async () => {
+    const connection = createConnection({ namedPlaceholders: true }).promise();
+
+    await it('should keep the value inside its string literal', async () => {
+      await connection.query(enableMode);
+      const [rows] = await connection.query<RowDataPacket[]>(
+        "SELECT 1 AS matched FROM DUAL WHERE :value = 'other'",
+        { value: attack }
+      );
+
+      strict.equal(rows.length, 0);
+    });
+
+    await connection.end();
+  });
+
   await describe('a queued query with a quote after a backslash in its text', async () => {
     const connection = createConnection().promise();
 

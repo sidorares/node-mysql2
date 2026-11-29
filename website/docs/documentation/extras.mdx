@@ -28,6 +28,8 @@ connection.query('select ? + ? as z', [1, 1], (err, rows) => {
 });
 ```
 
+A name inside a string, a backtick identifier, or a comment is left as written and takes no value. While the connection escapes for the [`NO_BACKSLASH_ESCAPES`](#the-no_backslash_escapes-sql-mode) SQL mode, names are read by that mode's rules too.
+
 ---
 
 ## Expanding an object at any placeholder
