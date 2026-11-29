@@ -2,8 +2,9 @@ import type { Raw, RowDataPacket } from '../../../index.js';
 import type { QueryTraceContext } from '../../../typings/mysql/lib/Tracing.js';
 import diagnostics_channel from 'node:diagnostics_channel';
 import { describe, it, strict } from 'poku';
-import { format } from '../../../index.js';
-import { createConnection } from '../../common.test.mjs';
+import { escape, format } from '../../../index.js';
+import { escape as escapeFromPromise } from '../../../promise.js';
+import { createConnection, createPool } from '../../common.test.mjs';
 
 type ValueRow = RowDataPacket & { value: string };
 
@@ -14,6 +15,10 @@ const disableMode =
 const attack = "x\\' OR 1=1 -- ";
 const values = ["it's", 'C:\\dir\\', attack, '\\\'"\n\0'];
 const matchesOther = "SELECT 1 AS matched FROM DUAL WHERE ? = 'other'";
+const escapedForBothModes = "REPLACE('it''s C:\\%', '\\%', LEFT('\\%', 1))";
+const escapedWithBackslashes = "'it\\'s C:\\\\'";
+const quoteAfterBackslash = "SELECT 'it\\'s' AS value";
+const noBackslashEscapes = { noBackslashEscapes: true };
 
 await describe('NO_BACKSLASH_ESCAPES', async () => {
   await describe('a session in the mode', async () => {
@@ -28,7 +33,7 @@ await describe('NO_BACKSLASH_ESCAPES', async () => {
         )
       );
 
-      strict.equal(escaped, "'it''s C:\\'");
+      strict.equal(escaped, escapedForBothModes);
       strict.deepEqual(
         results.map(([rows]) => rows[0].value),
         values
@@ -58,7 +63,7 @@ await describe('NO_BACKSLASH_ESCAPES', async () => {
         values[3],
       ]);
 
-      strict.equal(escaped, "'it\\'s C:\\\\'");
+      strict.equal(escaped, escapedWithBackslashes);
       strict.equal(rows[0].value, values[3]);
     });
 
@@ -274,5 +279,226 @@ await describe('NO_BACKSLASH_ESCAPES', async () => {
     });
 
     await connection.end();
+  });
+
+  await describe('a queued query with a quote after a backslash in its text', async () => {
+    const connection = createConnection().promise();
+
+    await it('should be sent as written when the session stays outside the mode', async () => {
+      const busy = connection.query('SELECT 1');
+      const select = connection.query<ValueRow[]>(
+        `${quoteAfterBackslash}, ? AS other`,
+        ['x']
+      );
+      await busy;
+      const [rows] = await select;
+
+      strict.equal(rows[0].value, "it's");
+    });
+
+    await it('should be rejected when a queued mode change comes first', async () => {
+      const setMode = connection.query(enableMode);
+      const select = connection.query(`${quoteAfterBackslash}, ? AS other`, [
+        'x',
+      ]);
+      await setMode;
+
+      await strict.rejects(select, TypeError);
+    });
+
+    await connection.end();
+  });
+
+  await describe('a queued query without a callback behind a mode change', async () => {
+    const callbackConnection = createConnection();
+    const connection = callbackConnection.promise();
+
+    await it('should emit the error instead of sending the query', async () => {
+      const setMode = connection.query(enableMode);
+      const select = callbackConnection.query(
+        `${quoteAfterBackslash}, ? AS other`,
+        ['x']
+      );
+      const outcome = await new Promise<Error | undefined>((resolve) => {
+        select.once('error', resolve);
+        select.once('end', () => resolve(undefined));
+      });
+      await setMode;
+
+      strict.ok(outcome instanceof TypeError);
+    });
+
+    await connection.end();
+  });
+
+  await describe('without the noBackslashEscapes option outside the mode', async () => {
+    const pool = createPool().promise();
+    const escapers = [
+      { name: 'pool.escape()', escape: pool.escape.bind(pool) },
+      { name: 'the mysql2 escape()', escape },
+      { name: 'the mysql2/promise escape()', escape: escapeFromPromise },
+    ];
+
+    for (const { name, escape: escapeValue } of escapers) {
+      it(`should escape with backslashes through ${name}`, () => {
+        strict.equal(escapeValue("it's C:\\"), escapedWithBackslashes);
+      });
+    }
+
+    await pool.end();
+  });
+
+  await describe('the noBackslashEscapes option', async () => {
+    await describe('a session that leaves the mode', async () => {
+      const connection = createConnection(noBackslashEscapes).promise();
+
+      await it('should escape the same way as in the mode', async () => {
+        await connection.query(enableMode);
+        await connection.query(disableMode);
+        const escaped = connection.escape("it's C:\\");
+        const [rows] = await connection.query<ValueRow[]>('SELECT ? AS value', [
+          values[3],
+        ]);
+        const [matches] = await connection.query<RowDataPacket[]>(
+          matchesOther,
+          [attack]
+        );
+
+        strict.equal(escaped, escapedForBothModes);
+        strict.equal(rows[0].value, values[3]);
+        strict.equal(matches.length, 0);
+      });
+
+      await connection.end();
+    });
+
+    await describe('a queued query', async () => {
+      const connection = createConnection(noBackslashEscapes).promise();
+
+      await it('should read each value once', async () => {
+        let reads = 0;
+        const value: Raw = {
+          toSqlString: () => {
+            reads++;
+            return '1';
+          },
+        };
+        const busy = connection.query('SELECT 1');
+        const select = connection.query('SELECT ? AS value', [value]);
+        await busy;
+        await select;
+
+        strict.equal(reads, 1);
+      });
+
+      await connection.end();
+    });
+
+    await describe('a quote after a backslash in the query text', async () => {
+      const connection = createConnection(noBackslashEscapes).promise();
+
+      await it('should be sent as written when the query has no values', async () => {
+        const [rows] = await connection.query<ValueRow[]>(quoteAfterBackslash);
+
+        strict.equal(rows[0].value, "it's");
+      });
+
+      await it('should reject the query when it has values to bind', async () => {
+        await strict.rejects(
+          connection.query(`${quoteAfterBackslash}, ? AS other`, ['x']),
+          TypeError
+        );
+      });
+
+      await connection.end();
+    });
+
+    await describe('pool.escape() and pool.query() in a session in the mode', async () => {
+      const pool = createPool({
+        ...noBackslashEscapes,
+        connectionLimit: 1,
+      }).promise();
+
+      await it('should keep the value inside its string literal', async () => {
+        await pool.query(enableMode);
+        const [escapedRows] = await pool.query<RowDataPacket[]>(
+          `SELECT 1 AS matched FROM DUAL WHERE ${pool.escape(attack)} = 'other'`
+        );
+        const [boundRows] = await pool.query<RowDataPacket[]>(matchesOther, [
+          attack,
+        ]);
+
+        strict.equal(escapedRows.length, 0);
+        strict.equal(boundRows.length, 0);
+      });
+
+      await pool.end();
+    });
+
+    await describe('a value bound after a mode change in the same multiple-statement query', async () => {
+      const connection = createConnection({
+        ...noBackslashEscapes,
+        multipleStatements: true,
+      }).promise();
+
+      await it('should keep the value inside its string literal', async () => {
+        const [results] = await connection.query<RowDataPacket[][]>(
+          `${enableMode}; ${matchesOther}`,
+          [attack]
+        );
+
+        strict.equal(results[1].length, 0);
+      });
+
+      await connection.end();
+    });
+
+    await describe('stored routines that change the mode', async () => {
+      const admin = createConnection().promise();
+
+      await admin.query('DROP PROCEDURE IF EXISTS mode_mismatch_sets_nbe');
+      await admin.query('DROP PROCEDURE IF EXISTS mode_mismatch_sets_default');
+      await admin.query(
+        `CREATE PROCEDURE mode_mismatch_sets_nbe() BEGIN ${enableMode}; SELECT 1; END`
+      );
+      await admin.query(
+        'CREATE PROCEDURE mode_mismatch_sets_default() BEGIN SET SESSION sql_mode = DEFAULT; SELECT 1; END'
+      );
+
+      await describe('a value bound after a routine left its own mode in the status flag', async () => {
+        const connection = createConnection(noBackslashEscapes).promise();
+
+        await it('should keep the value inside its string literal', async () => {
+          await connection.query('CALL mode_mismatch_sets_nbe()');
+          const [rows] = await connection.query<RowDataPacket[]>(matchesOther, [
+            attack,
+          ]);
+
+          strict.equal(rows.length, 0);
+        });
+
+        await connection.end();
+      });
+
+      await describe('a value bound after a routine restored the default inside a session in the mode', async () => {
+        const connection = createConnection(noBackslashEscapes).promise();
+
+        await it('should keep the value inside its string literal', async () => {
+          await connection.query(enableMode);
+          await connection.query('CALL mode_mismatch_sets_default()');
+          const [rows] = await connection.query<RowDataPacket[]>(matchesOther, [
+            attack,
+          ]);
+
+          strict.equal(rows.length, 0);
+        });
+
+        await connection.end();
+      });
+
+      await admin.query('DROP PROCEDURE IF EXISTS mode_mismatch_sets_nbe');
+      await admin.query('DROP PROCEDURE IF EXISTS mode_mismatch_sets_default');
+      await admin.end();
+    });
   });
 });
