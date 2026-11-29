@@ -21,7 +21,7 @@ const conn = mysql.createConnection({
   authPlugins: {
     'ssh-key-auth': function ({ password }) {
       return function (pluginData) {
-        return getPrivate(key)
+        return getPrivate()
           .then((key) => {
             const response = encrypt(key, password, pluginData);
             // continue handshake by sending response data
