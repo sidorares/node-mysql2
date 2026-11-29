@@ -42,7 +42,7 @@ exports.escape = SqlString.escape;
 exports.escapeId = SqlString.escapeId;
 exports.format = SqlString.format;
 exports.raw = SqlString.raw;
-exports.expand = SqlString.expand;
+exports.expand = require('./lib/expand.js');
 
 exports.__defineGetter__(
   'createConnectionPromise',
