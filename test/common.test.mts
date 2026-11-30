@@ -105,6 +105,7 @@ export const createConnection = function (args?: ConnectionOptions) {
     disableEval,
     flags: args && args.flags,
     maxPreparedStatements: args && args.maxPreparedStatements,
+    allowPublicKeyRetrieval: args && args.allowPublicKeyRetrieval,
   };
 
   const conn = driver.createConnection(params);
@@ -184,6 +185,7 @@ export const getConfig = function (input?: ConnectionOptions | PoolOptions) {
     noBackslashEscapes: args && args.noBackslashEscapes,
     disableEval,
     gracefulEnd: args && args.gracefulEnd,
+    allowPublicKeyRetrieval: args && args.allowPublicKeyRetrieval,
   };
 
   return params;

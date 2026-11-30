@@ -118,6 +118,51 @@ const conn = mysql.createConnection({
 });
 ```
 
+`enableCleartextPlugin` accepts only a boolean or the strings `'true'` and `'false'`. Any other value
+throws a `TypeError`, so a value read from an environment variable cannot enable it by accident.
+
+## RSA Public Key Retrieval
+
+Without TLS, the `caching_sha2_password` (full authentication) and `sha256_password` plugins protect
+the password by encrypting it with the server's RSA public key. When that key is requested from the
+server over the same unencrypted connection, nothing proves it belongs to the server: a malicious
+server or man-in-the-middle can send its own key and decrypt the password.
+
+For this reason, requesting the key over a connection without TLS is **disabled by default**, matching
+the MySQL client (`--get-server-public-key`) and Connector/J (`allowPublicKeyRetrieval`). The
+connection fails with a `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` error instead. Connections over TLS or a
+Unix domain socket are not affected.
+
+Prefer, in order:
+
+1. Connect over TLS with the `ssl` option.
+2. Pin the server's public key with the `serverPublicKey` option, so it is never requested:
+
+```js
+const conn = mysql.createConnection({
+  host: 'example.com',
+  user: 'my_user',
+  password: 'my_password',
+  serverPublicKey: fs.readFileSync('/path/to/server/public_key.pem'),
+});
+```
+
+3. Accept the risk with `allowPublicKeyRetrieval: true`:
+
+```js
+const conn = mysql.createConnection({
+  host: 'localhost',
+  user: 'my_user',
+  password: 'my_password',
+  allowPublicKeyRetrieval: true,
+});
+```
+
+:::caution
+Only use `allowPublicKeyRetrieval` when you trust the network path to the server, such as a local
+development database.
+:::
+
 ## Multi-factor authentication
 
 If the user requires multi-factor authentication in the server, the client will receive a `AuthNextFactor`

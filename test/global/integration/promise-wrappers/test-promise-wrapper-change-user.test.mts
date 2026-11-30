@@ -11,7 +11,10 @@ if (`${process.env.MYSQL_CONNECTION_URL}`.includes('pscale_pw_')) {
 }
 
 await describe('Promise Wrappers: Change User', async () => {
-  const conn = await createConnection(config);
+  const conn = await createConnection({
+    ...config,
+    allowPublicKeyRetrieval: true,
+  });
 
   await conn.query(
     "CREATE USER IF NOT EXISTS 'changeuser1'@'%' IDENTIFIED BY 'changeuser1pass'"

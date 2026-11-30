@@ -3,7 +3,10 @@ import { describe, it, strict } from 'poku';
 import { createPool } from '../../../common.test.mjs';
 
 await describe('Pool: changeUser() isolation', async () => {
-  const pool = createPool({ connectionLimit: 1 });
+  const pool = createPool({
+    connectionLimit: 1,
+    allowPublicKeyRetrieval: true,
+  });
 
   const onlyUsername = (name: string) => name.substring(0, name.indexOf('@'));
 

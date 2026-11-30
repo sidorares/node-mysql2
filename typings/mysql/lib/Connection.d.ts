@@ -3,6 +3,7 @@
 // connection options relevant for multifactor authentication.
 // Modifications copyright (c) 2021, Oracle and/or its affiliates.
 
+import { KeyLike, RsaPublicKey } from 'crypto';
 import { EventEmitter } from 'events';
 import { Readable } from 'stream';
 import { PxfObject } from 'tls';
@@ -373,6 +374,25 @@ export interface ConnectionOptions {
    * (Default: false)
    */
   enableCleartextPlugin?: boolean;
+
+  /**
+   * Allow the `caching_sha2_password` and `sha256_password` plugins to request
+   * the server's RSA public key over a connection without TLS. The key cannot
+   * be verified, so anyone on the network path can substitute their own and
+   * recover the password. Prefer TLS (`ssl`) or a pinned `serverPublicKey`.
+   *
+   * Connections over TLS or a Unix socket never need this flag.
+   *
+   * (Default: false)
+   */
+  allowPublicKeyRetrieval?: boolean;
+
+  /**
+   * The server's trusted RSA public key (PEM), used by `caching_sha2_password`
+   * and `sha256_password` to encrypt the password without requesting the key
+   * from the server.
+   */
+  serverPublicKey?: RsaPublicKey | KeyLike;
 
   authPlugins?: {
     [key: string]: AuthPlugin;
