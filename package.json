@@ -87,5 +87,11 @@
     "rollup": "^4.68.4",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "test-exclude": {
+      "glob": "^14.0.7",
+      "minimatch": "^11.0.9"
+    }
   }
 }
