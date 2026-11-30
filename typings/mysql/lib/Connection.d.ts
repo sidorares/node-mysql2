@@ -287,7 +287,11 @@ export interface ConnectionOptions {
   trace?: boolean;
 
   /**
-   * Allow multiple mysql statements per query. Be careful with this, it exposes you to SQL injection attacks. (Default: false)
+   * Allow multiple mysql statements per query. Be careful with this, it exposes you to SQL injection attacks.
+   *
+   * Accepts only a boolean or the strings `'true'` and `'false'`. Any other value throws a `TypeError`.
+   *
+   * (Default: false)
    */
   multipleStatements?: boolean;
 
