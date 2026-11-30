@@ -1,4 +1,4 @@
-import type { Raw, RowDataPacket } from '../../../index.js';
+import type { QueryOptions, Raw, RowDataPacket } from '../../../index.js';
 import { once } from 'node:events';
 import process from 'node:process';
 import { promisify } from 'node:util';
@@ -93,4 +93,59 @@ await describe('pool cluster formatting errors in the callback API', async () =>
   });
 
   await promisify(cluster.end).call(cluster);
+});
+
+await describe('pool cluster query uses the options of its pool', async () => {
+  const cluster = createPoolCluster();
+  cluster.add('ARRAYS', getConfig({ rowsAsArray: true }));
+  cluster.add('OBJECTS', getConfig({ rowsAsArray: false }));
+
+  const query = (pattern: string, options: QueryOptions) =>
+    new Promise<RowDataPacket[]>((resolve, reject) => {
+      cluster
+        .of(pattern)
+        .query<RowDataPacket[]>(options, (err, rows) =>
+          err ? reject(err) : resolve(rows)
+        );
+    });
+
+  await it('should return rows as arrays when the pool sets rowsAsArray', async () => {
+    strict.deepEqual(await query('ARRAYS', { sql: 'SELECT 1 AS value' }), [
+      [1],
+    ]);
+  });
+
+  await it('should keep a rowsAsArray set on the query', async () => {
+    strict.deepEqual(
+      await query('ARRAYS', { sql: 'SELECT 1 AS value', rowsAsArray: false }),
+      [{ value: 1 }]
+    );
+    strict.deepEqual(
+      await query('OBJECTS', { sql: 'SELECT 1 AS value', rowsAsArray: true }),
+      [[1]]
+    );
+  });
+
+  await it('should use the options of the pool that runs the query', async () => {
+    strict.deepEqual(await query('OBJECTS', { sql: 'SELECT 1 AS value' }), [
+      { value: 1 },
+    ]);
+  });
+
+  await promisify(cluster.end).call(cluster);
+});
+
+await describe('pool cluster query uses the options of its pool in the Promise API', async () => {
+  const cluster = createPromisePoolCluster();
+  cluster.add('ARRAYS', getConfig({ rowsAsArray: true }));
+
+  await it('should return rows as arrays when the pool sets rowsAsArray', async () => {
+    const [rows] = await cluster
+      .of('ARRAYS')
+      .query<RowDataPacket[]>('SELECT 1 AS value');
+
+    strict.deepEqual(rows, [[1]]);
+  });
+
+  await cluster.end();
 });
