@@ -39,9 +39,9 @@ const frame = (sequenceId: number, payload: Buffer) => {
   return packet;
 };
 
-const handshake = () => {
+const handshake = (serverCapabilities: number) => {
   const capabilities = Buffer.alloc(4);
-  capabilities.writeUInt32LE(SERVER_CAPABILITIES);
+  capabilities.writeUInt32LE(serverCapabilities);
   return frame(
     0,
     Buffer.concat([
@@ -66,7 +66,9 @@ const okPayload = (
   status: number = ServerStatus.SERVER_STATUS_AUTOCOMMIT
 ) => Buffer.from([0, affectedRows, 0, status & 0xff, status >> 8, 0, 0]);
 
-const startScriptedServer = async () => {
+const startScriptedServer = async (
+  serverCapabilities = SERVER_CAPABILITIES
+) => {
   const received: ReceivedPacket[] = [];
   const waiters: { count: number; resolve: () => void }[] = [];
   const state = { clientFlags: 0, socket: null as Socket | null };
@@ -76,7 +78,7 @@ const startScriptedServer = async () => {
     let buffered = Buffer.alloc(0);
     let authenticated = false;
     socket.on('error', () => {});
-    socket.write(handshake());
+    socket.write(handshake(serverCapabilities));
     socket.on('data', (chunk: Buffer) => {
       buffered = Buffer.concat([buffered, chunk]);
       while (buffered.length >= 4) {
@@ -302,6 +304,98 @@ await describe('Pipelining: text that depends on session state is a barrier', as
       }
     });
   }
+
+  connection.destroy();
+  await server.close();
+});
+
+await describe('Pipelining: noBackslashEscapes escapes the same for every sql_mode', async () => {
+  const server = await startScriptedServer();
+  const connection = await connectTo(server.port, {
+    noBackslashEscapes: true,
+  });
+  const db = connection.promise();
+
+  const queries = [
+    db.query('SELECT 1'),
+    db.query('SELECT ? AS v', ["it's"]),
+    db.query('SELECT 3'),
+  ];
+
+  await it('pipelines a value that would otherwise depend on the sql_mode', async () => {
+    await endOfTick();
+
+    strict.deepEqual(writtenAhead(connection), [
+      "SELECT 'it''s' AS v",
+      'SELECT 3',
+    ]);
+  });
+
+  for (let i = 1; i <= 3; i++) {
+    await server.waitForPackets(i);
+    server.reply(1, okPayload(i));
+    await queries[i - 1];
+  }
+
+  connection.destroy();
+  await server.close();
+});
+
+await describe('Pipelining: a custom queryFormat is a barrier, even with noBackslashEscapes', async () => {
+  const server = await startScriptedServer();
+  const connection = await connectTo(server.port, {
+    noBackslashEscapes: true,
+    queryFormat: (sql: string) => sql,
+  });
+  const db = connection.promise();
+
+  const queries = [db.query('SELECT 1'), db.query('SELECT 2')];
+
+  await it('writes no query it formatted behind a command in flight', async () => {
+    await endOfTick();
+
+    strict.deepEqual(writtenAhead(connection), []);
+  });
+
+  for (let i = 1; i <= 2; i++) {
+    await server.waitForPackets(i);
+    server.reply(1, okPayload(i));
+    await queries[i - 1];
+  }
+
+  connection.destroy();
+  await server.close();
+});
+
+await describe('Pipelining: a command that throws while written ahead', async () => {
+  const server = await startScriptedServer(
+    SERVER_CAPABILITIES | ClientConstants.CLIENT_QUERY_ATTRIBUTES
+  );
+  const connection = await connectTo(server.port);
+  const db = connection.promise();
+  const unreadable = new Error('attribute unavailable');
+  const attributes = {
+    get traceId(): string {
+      throw unreadable;
+    },
+  };
+
+  const outcomes = Promise.allSettled([
+    db.query('SELECT 1'),
+    db.query({ sql: 'SELECT 2', attributes }),
+    db.query('SELECT 3'),
+  ]);
+
+  await it('fails the connection and every command on it, as without pipelining', async () => {
+    const settled = await outcomes;
+
+    strict.deepEqual(
+      settled.map((outcome) =>
+        outcome.status === 'rejected' ? outcome.reason : outcome.status
+      ),
+      [unreadable, unreadable, unreadable]
+    );
+  });
 
   connection.destroy();
   await server.close();
