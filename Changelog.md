@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.26.0](https://github.com/sidorares/node-mysql2/compare/v3.25.0...v3.26.0) (2026-11-30)
+
+
+### Features
+
+* require opt-in to retrieve the server RSA public key without TLS ([cdf1b82](https://github.com/sidorares/node-mysql2/commit/cdf1b82e4a454405cf2bf7ffc8404228e4cd8963))
+
+
+### Bug Fixes
+
+* keep escaped SQL intact on non-UTF-8 connection charsets ([4bd4699](https://github.com/sidorares/node-mysql2/commit/4bd46999e1d2342b7e1406be26d0cdbb5270210b))
+* **ssl:** reject plaintext packets before the TLS handshake completes ([abcf681](https://github.com/sidorares/node-mysql2/commit/abcf681ab305f4075d6c7b7bc07129cd86040f55))
+
+
+### Performance Improvements
+
+* **benchmarks:** add real-world benchmark harness for Node, Bun and Bun.SQL ([#4712](https://github.com/sidorares/node-mysql2/issues/4712)) ([b7806f1](https://github.com/sidorares/node-mysql2/commit/b7806f11b4fd9b17a514a4fc1bd07eba1112a832))
+
 ## [3.25.0](https://github.com/sidorares/node-mysql2/compare/v3.24.6...v3.25.0) (2026-11-29)
 
 
