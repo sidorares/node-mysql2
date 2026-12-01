@@ -279,6 +279,16 @@ connection.query(
 );
 ```
 
+### When the stream fails
+
+The server loads every row it has received once the file ends, so a failing stream must never end the file early:
+
+- **The factory throws:** the connection is closed and the query fails with the thrown error.
+- **The stream fails before sending any data** (for example, `fs.createReadStream` on a missing file): the server gets an empty file and loads nothing. The query fails with the stream's error and the connection stays usable.
+- **The stream fails after part of the file was sent:** the connection is closed instead of ending the file, so the server aborts the load. The query fails with a fatal error whose `code` is `LOCAL_INFILE_STREAM_ERROR` and whose `cause` is the stream's error, and a pool replaces the connection.
+  - On a transactional table (InnoDB), the server rolls back the load along with the rest of any open transaction.
+  - On a non-transactional table (MyISAM), the rows the server already inserted remain.
+
 ---
 
 ## Connecting using custom stream:

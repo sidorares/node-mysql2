@@ -122,3 +122,35 @@ await describe('LOCAL INFILE connection error after the file is sent', async () 
     );
   });
 });
+
+await describe('LOCAL INFILE stream that fails after part of the file was sent', async () => {
+  const written: Buffer[] = [];
+  const connection = createQueueingConnection(written, 0);
+  const connectionErrors: Error[] = [];
+  const streamError = new Error('stream failed');
+  const stream = new Readable({ read() {} });
+
+  connection.on('error', (err: Error) => connectionErrors.push(err));
+  new Query(
+    { sql: '', infileStreamFactory: () => stream },
+    () => {}
+  )._streamLocalInfile(connection, 'rows.csv');
+
+  stream.push(Buffer.from('1\n'));
+  await new Promise((resolve) => stream.once('data', resolve));
+  stream.destroy(streamError);
+  await new Promise((resolve) => stream.once('close', resolve));
+
+  it('sends no terminator after the data', () => {
+    strict.deepEqual(
+      written.map((packet) => packet.length),
+      [6]
+    );
+  });
+
+  it('closes the connection with a fatal error caused by the stream', () => {
+    strict.equal(connection.stream.destroyed, true);
+    strict.equal(connectionErrors.length, 1);
+    strict.equal(connectionErrors[0].cause, streamError);
+  });
+});
