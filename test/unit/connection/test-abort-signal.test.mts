@@ -33,6 +33,7 @@ const startServer = async () => {
   const held: HeldQuery[] = [];
   const waiting: ((query: HeldQuery) => void)[] = [];
   const received: string[] = [];
+  const prepared: string[] = [];
 
   const server = mysql.createServer((conn) => {
     conn.on('error', () => {});
@@ -61,6 +62,10 @@ const startServer = async () => {
       if (take) take(query);
       else held.push(query);
     });
+    conn.on('stmt_prepare', (sql: string) => {
+      prepared.push(sql);
+      conn.writeError({ code: 1105, message: 'Prepare is not supported' });
+    });
   });
 
   const port = await new Promise<number>((resolve) => {
@@ -84,7 +89,7 @@ const startServer = async () => {
       server._server.close(() => resolve());
     });
 
-  return { port, received, nextQuery, close };
+  return { port, received, prepared, nextQuery, close };
 };
 
 const rejectionOf = async (promise: Promise<unknown>): Promise<QueryError> => {
@@ -191,6 +196,51 @@ await describe('AbortSignal on a connection', async () => {
     strict.equal(next.sql, 'SELECT after_aborted');
     next.reply();
     await after;
+  });
+
+  await it('never prepares an execute whose signal is already aborted', async () => {
+    const error = await rejectionOf(
+      conn.execute({
+        sql: 'SELECT ? AS already_aborted',
+        values: [1],
+        signal: AbortSignal.abort(),
+      })
+    );
+    strict.equal(error.name, 'AbortError');
+    strict.equal(error.sent, false);
+
+    const after = conn.query<SqlRow[]>('SELECT after_aborted_execute');
+    (await server.nextQuery()).reply();
+    await after;
+    strict.equal(
+      server.prepared.includes('SELECT ? AS already_aborted'),
+      false
+    );
+  });
+
+  await it('cancels the pending timeout when the signal aborts first', async () => {
+    const controller = new AbortController();
+    const outcomes: (QueryError | null)[] = [];
+    const query = connection.query(
+      {
+        sql: 'SELECT abort_before_timeout',
+        timeout: 60_000,
+        signal: controller.signal,
+      },
+      (error) => outcomes.push(error)
+    );
+    const held = await server.nextQuery();
+    controller.abort();
+
+    // @ts-expect-error: internal access
+    strict.equal(query.queryTimeout, null);
+
+    const after = conn.query<SqlRow[]>('SELECT after_abort_before_timeout');
+    held.reply();
+    (await server.nextQuery()).reply();
+    await after;
+    strict.equal(outcomes.length, 1);
+    strict.equal(outcomes[0]?.name, 'AbortError');
   });
 
   await it('keeps the result when the signal aborts after the reply was read', async () => {
