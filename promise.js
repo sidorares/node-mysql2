@@ -13,7 +13,6 @@ const {
   captureStackHolder,
   applyCapturedStack,
 } = require('./lib/promise/capture_local_err.js');
-const makeDoneCb = require('./lib/promise/make_done_cb.js');
 const PromisePoolConnection = require('./lib/promise/pool_connection.js');
 const inheritEvents = require('./lib/promise/inherit_events.js');
 const PromisePoolNamespace = require('./lib/promise/pool_cluster');
@@ -76,36 +75,6 @@ class PromisePoolCluster extends EventEmitter {
           }
         }
       );
-    });
-  }
-
-  query(sql, args) {
-    const corePoolCluster = this.poolCluster;
-    const stackHolder = captureStackHolder(PromisePoolCluster.prototype.query);
-    if (typeof args === 'function') {
-      throw new Error(
-        'Callback function is not available with promise clients.'
-      );
-    }
-    return new this.Promise((resolve, reject) => {
-      const done = makeDoneCb(resolve, reject, stackHolder);
-      corePoolCluster.query(sql, args, done);
-    });
-  }
-
-  execute(sql, args) {
-    const corePoolCluster = this.poolCluster;
-    const stackHolder = captureStackHolder(
-      PromisePoolCluster.prototype.execute
-    );
-    if (typeof args === 'function') {
-      throw new Error(
-        'Callback function is not available with promise clients.'
-      );
-    }
-    return new this.Promise((resolve, reject) => {
-      const done = makeDoneCb(resolve, reject, stackHolder);
-      corePoolCluster.execute(sql, args, done);
     });
   }
 
