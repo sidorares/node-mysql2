@@ -491,6 +491,10 @@ The pool does not create all connections upfront but creates them on demand unti
 `connection.changeUser()` only affects the pooled connection it is called on. The pool keeps its own configuration, so connections opened later still use the credentials the pool was created with.
 :::
 
+:::tip
+`idleTimeout` only closes idle connections when `maxIdle` is lower than `connectionLimit`, and waiting for a pool connection has no time limit. See [Timeouts](/docs/documentation/timeouts) for what `connectTimeout`, `idleTimeout`, `queueLimit`, the per-query `timeout` and the other timeout-related options measure.
+:::
+
 <hr />
 
 You can use the pool in the same way as connections (using `pool.query()` and `pool.execute()`):
