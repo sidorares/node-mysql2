@@ -154,3 +154,52 @@ await describe('LOCAL INFILE stream that fails after part of the file was sent',
     strict.equal(connectionErrors[0].cause, streamError);
   });
 });
+
+await describe('LOCAL INFILE stream that fails partway with a query timeout', async () => {
+  const connection = createQueueingConnection([], 0);
+  const stream = new Readable({ read() {} });
+  const query = new Query(
+    { sql: '', timeout: 60000, infileStreamFactory: () => stream },
+    () => {}
+  );
+
+  connection.on('error', () => {});
+  query._setTimeout();
+  query._streamLocalInfile(connection, 'rows.csv');
+
+  stream.push(Buffer.from('1\n'));
+  await new Promise((resolve) => stream.once('data', resolve));
+  stream.destroy(new Error('stream failed'));
+  await new Promise((resolve) => stream.once('close', resolve));
+
+  it('clears the query timeout', () => {
+    strict.equal(query.queryTimeout, null);
+  });
+
+  clearTimeout(query.queryTimeout ?? undefined);
+});
+
+await describe('LOCAL INFILE stream that fails partway after the connection failed', async () => {
+  const connection = createQueueingConnection([], 0);
+  const results: Error[] = [];
+  const connectionLost = new Error('connection lost');
+  const stream = new Readable({ read() {} });
+  const query = new Query(
+    { sql: '', infileStreamFactory: () => stream },
+    (err: Error) => results.push(err)
+  );
+
+  connection._command = query;
+  query._streamLocalInfile(connection, 'rows.csv');
+
+  stream.push(Buffer.from('1\n'));
+  await new Promise((resolve) => stream.once('data', resolve));
+  connection._handleFatalError(connectionLost);
+  stream.destroy(new Error('stream failed'));
+  await new Promise((resolve) => stream.once('close', resolve));
+
+  it('keeps the error the connection failed with', () => {
+    strict.equal(connection.fatalError, connectionLost);
+    strict.deepEqual(results, [connectionLost]);
+  });
+});
