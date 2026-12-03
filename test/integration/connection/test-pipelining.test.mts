@@ -75,12 +75,14 @@ await describe('Pipelining: compressed packets stay in order', async () => {
   });
 
   await it('keeps order when commands are added while a long result arrives', async () => {
+    const digits =
+      '(SELECT 0 UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9)';
     const added: Promise<number>[] = [];
     const rowCount = await new Promise<number>((resolve, reject) => {
       let rows = 0;
       connection
         .query(
-          "WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) SELECT i, REPEAT('x', 2000) AS pad FROM n"
+          `SELECT REPEAT('x', 2000) AS pad FROM ${digits} a, ${digits} b, ${digits} c`
         )
         .on('result', () => {
           rows++;
