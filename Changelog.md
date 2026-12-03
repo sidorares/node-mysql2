@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.26.1](https://github.com/sidorares/node-mysql2/compare/v3.26.0...v3.26.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **compression:** check packet order on compressed packets, not inner ones ([#4749](https://github.com/sidorares/node-mysql2/issues/4749)) ([e14945a](https://github.com/sidorares/node-mysql2/commit/e14945a86a22e2bb2c8f8378bd1c737c65110061)), closes [#778](https://github.com/sidorares/node-mysql2/issues/778)
+* **compression:** stop "packets out of order" warnings after sending 16MB or more ([#4747](https://github.com/sidorares/node-mysql2/issues/4747)) ([68b64e3](https://github.com/sidorares/node-mysql2/commit/68b64e3d6976ddfbe75245e1060329af0e9d1148)), closes [#4746](https://github.com/sidorares/node-mysql2/issues/4746)
+* **pool-cluster:** use the pool's rowsAsArray and infileStreamFactory in query() ([#4731](https://github.com/sidorares/node-mysql2/issues/4731)) ([233f699](https://github.com/sidorares/node-mysql2/commit/233f6995ee1e8222eedc918cee1bcaaebf113216))
+* **promise:** remove PoolCluster query() and execute(), which always reject ([#4736](https://github.com/sidorares/node-mysql2/issues/4736)) ([88f603b](https://github.com/sidorares/node-mysql2/commit/88f603bf23d0fec96d90f0ec903af4a35c43f027))
+
 ## [3.26.0](https://github.com/sidorares/node-mysql2/compare/v3.25.0...v3.26.0) (2026-11-30)
 
 
