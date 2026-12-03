@@ -45,6 +45,70 @@ await describe('Pipelining: results and errors stay with their callers', async (
   await db.end();
 });
 
+await describe('Pipelining: compressed packets stay in order', async () => {
+  const connection = createConnection({ pipelining: 32, compress: true });
+  const db = connection.promise();
+  const warnings: string[] = [];
+  connection.on('warn', (warning: Error) => warnings.push(warning.message));
+
+  await it('delivers every result without an out-of-order warning', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 120 }, (_, i) => {
+        if (i % 40 === 20) {
+          return db
+            .query<ValueRow[]>("SELECT REPEAT('x', 100000) AS v")
+            .then(([rows]) => String(rows[0].v).length);
+        }
+        return (
+          i % 2
+            ? db.execute<ValueRow[]>('SELECT ? AS v', [i])
+            : db.query<ValueRow[]>('SELECT ? AS v', [i])
+        ).then(([rows]) => firstValue(rows));
+      })
+    );
+
+    strict.deepEqual(
+      results,
+      Array.from({ length: 120 }, (_, i) => (i % 40 === 20 ? 100000 : i))
+    );
+    strict.deepEqual(warnings, []);
+  });
+
+  await it('keeps order when commands are added while a long result arrives', async () => {
+    const added: Promise<number>[] = [];
+    const rowCount = await new Promise<number>((resolve, reject) => {
+      let rows = 0;
+      connection
+        .query(
+          "WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) SELECT i, REPEAT('x', 2000) AS pad FROM n"
+        )
+        .on('result', () => {
+          rows++;
+          if (rows === 1) {
+            for (let i = 0; i < 10; i++) {
+              added.push(
+                db
+                  .query<ValueRow[]>('SELECT ? AS v', [i])
+                  .then(([result]) => firstValue(result))
+              );
+            }
+          }
+        })
+        .on('error', reject)
+        .on('end', () => resolve(rows));
+    });
+
+    strict.equal(rowCount, 1000);
+    strict.deepEqual(
+      await Promise.all(added),
+      Array.from({ length: 10 }, (_, i) => i)
+    );
+    strict.deepEqual(warnings, []);
+  });
+
+  await db.end();
+});
+
 await describe('Pipelining: session changes in flight behave as without it', async () => {
   const pipelined = createConnection({ pipelining: 32 }).promise();
   const sequential = createConnection({ pipelining: false }).promise();
