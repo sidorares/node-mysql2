@@ -9,3 +9,9 @@ One known incompatibility is that `DECIMAL` values are returned as strings where
 :::info
 If you find any other incompatibility with [Node MySQL][node-mysql], Please report via Issue tracker. We will fix reported incompatibility on priority basis.
 :::
+
+## Boolean Options
+
+Boolean options also accept `1` and `0` and the strings `'true'`, `'false'`, `'1'`, and `'0'`, so values read from environment variables or a connection URI behave as written.
+
+`multipleStatements`, `enableCleartextPlugin`, and `allowPublicKeyRetrieval` weaken the connection's security when enabled, so they accept only a boolean or the strings `'true'` and `'false'`. Any other value, such as `1`, `'yes'`, or `'TRUE'`, throws a `TypeError` instead of turning the option on by accident.
