@@ -131,11 +131,12 @@ The connection used for the query (`.query()`) can be obtained through the `crea
 
 ```js
 try {
-  const sql = 'SELECT * FROM `users` WHERE `name` = "Page" AND `age` > 45';
+  const sql = 'SELECT * FROM `users` WHERE `name` = ? AND `age` > ?';
 
   // highlight-start
   const [rows, fields] = await connection.query({
     sql,
+    values: ['Page', 45],
     rowsAsArray: true,
     // ... other options
   });
@@ -152,11 +153,12 @@ try {
   <TabItem value='callback.js'>
 
 ```js
-const sql = 'SELECT * FROM `users` WHERE `name` = "Page" AND `age` > 45';
+const sql = 'SELECT * FROM `users` WHERE `name` = ? AND `age` > ?';
 
 connection.query(
   {
     sql,
+    values: ['Page', 45],
     rowsAsArray: true,
     // ... other options
   },
@@ -177,6 +179,7 @@ connection.query(
 
 - **rows** contains rows returned by server as array
 - **fields** contains extra meta data about rows, if available
+- **values** supplies the `?` placeholders and can be combined with `rowsAsArray` in the same query-options object
 
 :::info
 The connection used for the query (`.query()`) can be obtained through the `createConnection`, `createPool` or `createPoolCluster` methods.
