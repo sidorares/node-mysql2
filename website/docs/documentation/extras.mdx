@@ -364,6 +364,20 @@ This is useful when implementing proxies as plaintext password might be not avai
 
 ---
 
+## Limiting the size of received packets
+
+`maxAllowedPacket` caps the size, in bytes, of every packet the client receives, like MySQL's own `max_allowed_packet`. The server splits a packet larger than 16 MiB into fragments, and the client keeps every fragment in memory until the last one arrives, so the cap is what stops a hostile or compromised server from making the client run out of memory with a packet that never ends, with or without `compress: true`. The client checks each packet's length as soon as its header arrives, before buffering its payload.
+
+```js
+const connection = mysql.createConnection({
+  host: 'localhost',
+  user: 'root',
+  maxAllowedPacket: 64 * 1024 * 1024,
+});
+```
+
+The default is `1073741824` (1 GiB), the largest `max_allowed_packet` a MySQL server accepts, so no packet a server is configured to send is ever refused. Set it to the server's own `max_allowed_packet`, or to the largest row or result the application expects, to keep each connection's memory lower. A larger packet fails the connection with a fatal `ER_NET_PACKET_TOO_LARGE` error.
+
 ## Graceful pool connection end
 
 ```js

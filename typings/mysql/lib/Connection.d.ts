@@ -339,6 +339,17 @@ export interface ConnectionOptions {
    */
   maxPreparedStatements?: number;
 
+  /**
+   * Maximum size, in bytes, of a packet received from the server, including
+   * one the server splits across several 16 MiB fragments. A larger packet
+   * fails the connection with a fatal `ER_NET_PACKET_TOO_LARGE` error, so a
+   * hostile server cannot exhaust the client's memory. Must be a positive
+   * integer.
+   *
+   * (Default: 1073741824, the largest `max_allowed_packet` a MySQL server allows)
+   */
+  maxAllowedPacket?: number;
+
   namedPlaceholders?: boolean;
 
   nestTables?: boolean | string;

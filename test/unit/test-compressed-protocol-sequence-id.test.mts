@@ -13,6 +13,7 @@ type MockConnection = {
   handlePacket: (packet: Packet) => void;
   _handleNetworkError: (err: NodeJS.ErrnoException) => void;
   _bumpCompressedSequenceId: (numPackets: number) => void;
+  _packetParserOptions: () => object;
   _warnPacketsOutOfOrder: (expected: number, received: number) => void;
   packetParser?: { execute: (chunk: Buffer) => void };
 };
@@ -55,6 +56,7 @@ const connect = (
     _command: {},
     compressedSequenceId: 0,
     write() {},
+    _packetParserOptions: () => ({}),
     handlePacket(packet) {
       delivered.push(packet.buffer[packet.offset]);
     },
