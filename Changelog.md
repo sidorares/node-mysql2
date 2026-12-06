@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.26.2](https://github.com/sidorares/node-mysql2/compare/v3.26.1...v3.26.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* expose `Types`, `Charsets`, `CharsetToEncoding` and `TypedParameter` as ESM named exports ([#4755](https://github.com/sidorares/node-mysql2/issues/4755)) ([3fa7968](https://github.com/sidorares/node-mysql2/commit/3fa7968e7aab68dcf5e0cc7540896aa5025b813e))
+
 ## [3.26.1](https://github.com/sidorares/node-mysql2/compare/v3.26.0...v3.26.1) (2026-12-03)
 
 
