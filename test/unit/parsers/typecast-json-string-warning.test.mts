@@ -1,18 +1,20 @@
 import type { TypeCast } from '../../../index.js';
 import { Buffer } from 'node:buffer';
 import { describe, it, strict } from 'poku';
+import Charsets from '../../../lib/constants/charsets.js';
+import Types from '../../../lib/constants/types.js';
 import Packet from '../../../lib/packets/packet.js';
 import getBinaryParser from '../../../lib/parsers/binary_parser.js';
 import getStaticBinaryParser from '../../../lib/parsers/static_binary_parser.js';
 import getStaticTextParser from '../../../lib/parsers/static_text_parser.js';
 import getTextParser from '../../../lib/parsers/text_parser.js';
 
-// MySQL reports computed JSON (JSON_OBJECT, JSON_ARRAYAGG) with a utf8mb4
-// charset, and JSON columns with the BINARY charset
+// MySQL reports computed JSON (JSON_OBJECT, JSON_ARRAYAGG) in the connection
+// charset (utf8mb4 here), and JSON columns with the BINARY charset
 const utf8JsonField = {
   name: 'j',
-  columnType: 0xf5,
-  characterSet: 255,
+  columnType: Types.JSON,
+  characterSet: Charsets.UTF8MB4_GENERAL_CI,
   encoding: 'utf8',
   flags: 0,
   decimals: 0,
@@ -25,7 +27,7 @@ const utf8JsonField = {
 
 const binaryJsonField = {
   ...utf8JsonField,
-  characterSet: 63,
+  characterSet: Charsets.BINARY,
   encoding: 'binary',
 };
 
