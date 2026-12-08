@@ -1,13 +1,15 @@
 import type { TypeCast } from '../../../index.js';
 import { Buffer } from 'node:buffer';
 import { describe, it, strict } from 'poku';
+import mysql from '../../../index.js';
 import Charsets from '../../../lib/constants/charsets.js';
-import Types from '../../../lib/constants/types.js';
 import Packet from '../../../lib/packets/packet.js';
 import getBinaryParser from '../../../lib/parsers/binary_parser.js';
 import getStaticBinaryParser from '../../../lib/parsers/static_binary_parser.js';
 import getStaticTextParser from '../../../lib/parsers/static_text_parser.js';
 import getTextParser from '../../../lib/parsers/text_parser.js';
+
+const { Types } = mysql;
 
 // MySQL reports computed JSON (JSON_OBJECT, JSON_ARRAYAGG) in the connection
 // charset (utf8mb4 here), and JSON columns with the BINARY charset
