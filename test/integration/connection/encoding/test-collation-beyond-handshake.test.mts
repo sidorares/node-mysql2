@@ -96,6 +96,7 @@ await describe('changeUser with a collation id above 255', async () => {
   const fromCollation = createConnection({
     charset: 'UTF8MB4_DE_PB_0900_AI_CI',
   }).promise();
+  await readSession(fromCollation);
   await fromCollation.changeUser({});
   const keptSession = await readSession(fromCollation);
 
