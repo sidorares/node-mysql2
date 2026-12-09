@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.26.3](https://github.com/sidorares/node-mysql2/compare/v3.26.2...v3.26.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* move past a DATE value of unexpected length ([6ccd9a4](https://github.com/sidorares/node-mysql2/commit/6ccd9a49dc511557c52b17d4ac16da02964a5015))
+* **security:** reject packet values that run past the end of their packet ([3fcc4aa](https://github.com/sidorares/node-mysql2/commit/3fcc4aae1d1076870a1f72aa06b962de7b4ce925))
+
 ## [3.26.2](https://github.com/sidorares/node-mysql2/compare/v3.26.1...v3.26.2) (2026-12-09)
 
 
