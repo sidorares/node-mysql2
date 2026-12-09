@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.26.2](https://github.com/sidorares/node-mysql2/compare/v3.26.1...v3.26.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* expose `Types`, `Charsets`, `CharsetToEncoding` and `TypedParameter` as ESM named exports ([#4755](https://github.com/sidorares/node-mysql2/issues/4755)) ([3fa7968](https://github.com/sidorares/node-mysql2/commit/3fa7968e7aab68dcf5e0cc7540896aa5025b813e))
+* **security:** only treat own table keys as existing in nestTables rows ([7fef25b](https://github.com/sidorares/node-mysql2/commit/7fef25b6fb8b859b29a3a252475475bc01a91a79))
+* **security:** read the client charset back when it may be stale ([66f19c9](https://github.com/sidorares/node-mysql2/commit/66f19c902dbea68146065129856228b33c88d081))
+
 ## [3.26.1](https://github.com/sidorares/node-mysql2/compare/v3.26.0...v3.26.1) (2026-12-03)
 
 
