@@ -1,10 +1,13 @@
 import { describe, it, strict } from 'poku';
 import clientCharset from '../../lib/client_charset.js';
+import CharsetToEncoding from '../../lib/constants/charset_encodings.js';
 import Charsets from '../../lib/constants/charsets.js';
+import EncodingToCharset from '../../lib/constants/encoding_charset.js';
 
 const {
   mayChangeClientCharset,
   charsetNumberOf,
+  clientCharsetNumberOf,
   serverMayHaveKeptItsDefaultCharset,
 } = clientCharset;
 
@@ -106,6 +109,63 @@ describe('Charsets the server may have ignored at the handshake', () => {
         false,
         `${charsetNumber} on ${serverEncoding}`
       );
+    }
+  });
+});
+
+describe('The client charset number after the server reports a charset', () => {
+  it('should keep the collation when the server reports its charset', () => {
+    for (const [charsetName, charsetNumber] of [
+      ['utf8mb4', Charsets.UTF8MB4_DE_PB_0900_AI_CI],
+      ['utf8mb4', Charsets.UTF8MB4_UNICODE_CI],
+      ['utf8mb3', Charsets.UTF8_GENERAL_CI],
+      ['sjis', Charsets.SJIS_BIN],
+      ['ujis', Charsets.UJIS_BIN],
+      ['macce', Charsets.MACCE_BIN],
+    ] as const) {
+      strict.equal(
+        clientCharsetNumberOf(charsetName, charsetNumber),
+        charsetNumber,
+        `${charsetName} with ${charsetNumber}`
+      );
+    }
+  });
+
+  it('should switch to the reported charset when it differs', () => {
+    for (const [charsetName, charsetNumber] of [
+      ['gbk', Charsets.UTF8MB4_DE_PB_0900_AI_CI],
+      ['utf8mb4', Charsets.UTF8_GENERAL_CI],
+      ['utf8', Charsets.UTF8_GENERAL_CI],
+      ['utf8mb3', Charsets.UTF8MB4_UNICODE_CI],
+      ['utf8mb3', Charsets.UTF8_GENERAL50_CI],
+      ['utf8mb4', Charsets.UTF8_GENERAL50_CI],
+    ] as const) {
+      strict.equal(
+        clientCharsetNumberOf(charsetName, charsetNumber),
+        charsetNumberOf(charsetName),
+        `${charsetName} with ${charsetNumber}`
+      );
+    }
+  });
+
+  it('should not map unknown names', () => {
+    strict.equal(
+      clientCharsetNumberOf('no_such_charset', Charsets.UTF8MB4_UNICODE_CI),
+      undefined
+    );
+  });
+
+  it('should encode exactly like the reported charset for every collation', () => {
+    for (const charsetName of Object.keys(EncodingToCharset)) {
+      for (const charsetNumber of new Set(Object.values(Charsets))) {
+        strict.equal(
+          CharsetToEncoding[
+            clientCharsetNumberOf(charsetName, charsetNumber) as number
+          ],
+          CharsetToEncoding[charsetNumberOf(charsetName) as number],
+          `${charsetName} with ${charsetNumber}`
+        );
+      }
     }
   });
 });

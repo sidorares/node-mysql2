@@ -92,6 +92,8 @@ await describe('changeUser with a collation id above 255', async () => {
   const fromDefault = createConnection().promise();
   await fromDefault.changeUser({ charset: 'UTF8MB4_DE_PB_0900_AI_CI' });
   const changedSession = await readSession(fromDefault);
+  await fromDefault.changeUser({});
+  const changedKeptSession = await readSession(fromDefault);
 
   const fromCollation = createConnection({
     charset: 'UTF8MB4_DE_PB_0900_AI_CI',
@@ -99,13 +101,17 @@ await describe('changeUser with a collation id above 255', async () => {
   await readSession(fromCollation);
   await fromCollation.changeUser({});
   const keptSession = await readSession(fromCollation);
+  await fromCollation.changeUser({});
+  const keptTwiceSession = await readSession(fromCollation);
 
   it('sets the collation through the 2-byte COM_CHANGE_USER field', () => {
     strict.equal(changedSession.collation, 'utf8mb4_de_pb_0900_ai_ci');
+    strict.equal(changedKeptSession.collation, 'utf8mb4_de_pb_0900_ai_ci');
   });
 
   it('keeps the connection collation across changeUser', () => {
     strict.equal(keptSession.collation, 'utf8mb4_de_pb_0900_ai_ci');
+    strict.equal(keptTwiceSession.collation, 'utf8mb4_de_pb_0900_ai_ci');
   });
 
   await fromDefault.end();

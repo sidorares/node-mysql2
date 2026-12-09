@@ -49,10 +49,13 @@ const okPacket = (
 const lengthCoded = (value: string): Buffer =>
   Buffer.concat([Buffer.from([value.length]), Buffer.from(value, 'utf8')]);
 
-const okReportingClientCharset = (sequenceId: number): Buffer => {
+const okReportingClientCharset = (
+  sequenceId: number,
+  charset: string
+): Buffer => {
   const variable = Buffer.concat([
     lengthCoded('character_set_client'),
-    lengthCoded('utf8mb4'),
+    lengthCoded(charset),
   ]);
   const change = Buffer.concat([Buffer.from([0, variable.length]), variable]);
   const header = Buffer.alloc(8);
@@ -192,7 +195,7 @@ const startServer = async ({
         } else if (failSetNames) {
           socket.write(unknownCollationPacket(1));
         } else {
-          socket.write(okReportingClientCharset(1));
+          socket.write(okReportingClientCharset(1, sql.split(' ')[2]));
         }
         return;
       }
@@ -282,9 +285,13 @@ await describe('Collations whose id does not fit the handshake', async () => {
   });
 });
 
-const connectPingAndChangeUser = async (
+const DE_PB = Charsets.UTF8MB4_DE_PB_0900_AI_CI;
+
+const changeUserTwice = async (
   greetingCharset: number,
-  options: ConnectionOptions
+  options: ConnectionOptions,
+  firstChange: ConnectionOptions = {},
+  sql = 'SELECT 1'
 ) => {
   const server = await startServer({ greetingCharset });
   const connection = mysql
@@ -297,6 +304,8 @@ const connectPingAndChangeUser = async (
     .promise();
   connection.on('connect', () => server.exchanges[0].events.push('connect'));
   await connection.ping();
+  await connection.changeUser(firstChange);
+  await connection.query(sql);
   await connection.changeUser({});
   connection.destroy();
   server.close();
@@ -308,38 +317,76 @@ for (const [name, greetingCharset] of [
   ['gbk', Charsets.GBK_CHINESE_CI],
 ] as const) {
   await describe(`Server that greets with ${name}, whose characters can end in 0x5C`, async () => {
-    const collation = await connectPingAndChangeUser(greetingCharset, {
+    const collation = await changeUserTwice(greetingCharset, {
       charset: 'UTF8MB4_DE_PB_0900_AI_CI',
     });
-    const handshakeCollation = await connectPingAndChangeUser(
+    const changedToCollation = await changeUserTwice(
       greetingCharset,
-      {}
+      {},
+      { charset: 'UTF8MB4_DE_PB_0900_AI_CI' }
     );
+    const handshakeCollation = await changeUserTwice(greetingCharset, {});
 
-    it('trusts the SET NAMES it sent instead of reading the charset back', () => {
-      strict.deepEqual(collation.slice(0, 3), [
+    it('trusts the SET NAMES it sent and keeps the collation id across changeUser', () => {
+      strict.deepEqual(collation, [
         SET_NAMES_DE_PB,
         'connect',
         'PING',
+        `CHANGE_USER ${DE_PB}`,
+        READ_CLIENT_CHARSET_SQL,
+        'SELECT 1',
+        `CHANGE_USER ${DE_PB}`,
       ]);
     });
 
-    it('keeps the collation id for changeUser', () => {
-      strict.equal(
-        collation[3],
-        `CHANGE_USER ${Charsets.UTF8MB4_DE_PB_0900_AI_CI}`
-      );
+    it('keeps a collation id set by changeUser', () => {
+      strict.deepEqual(changedToCollation.slice(3), [
+        `CHANGE_USER ${DE_PB}`,
+        READ_CLIENT_CHARSET_SQL,
+        'SELECT 1',
+        `CHANGE_USER ${DE_PB}`,
+      ]);
     });
 
-    it('still reads the charset back for a collation sent in the handshake', () => {
-      strict.deepEqual(handshakeCollation.slice(0, 3), [
+    it('reads the charset back for a collation sent in the handshake and keeps its id', () => {
+      strict.deepEqual(handshakeCollation, [
         'connect',
         READ_CLIENT_CHARSET_SQL,
         'PING',
+        `CHANGE_USER ${UTF8MB4_UNICODE_CI}`,
+        READ_CLIENT_CHARSET_SQL,
+        'SELECT 1',
+        `CHANGE_USER ${UTF8MB4_UNICODE_CI}`,
       ]);
     });
   });
 }
+
+await describe('A client charset reported through session tracking', async () => {
+  const sameCharset = await changeUserTwice(
+    Charsets.LATIN1_SWEDISH_CI,
+    { charset: 'UTF8MB4_DE_PB_0900_AI_CI' },
+    {},
+    'SET NAMES utf8mb4'
+  );
+  const otherCharset = await changeUserTwice(
+    Charsets.LATIN1_SWEDISH_CI,
+    { charset: 'UTF8MB4_DE_PB_0900_AI_CI' },
+    {},
+    'SET NAMES gbk'
+  );
+
+  it('keeps the collation id when the charset is unchanged', () => {
+    strict.equal(sameCharset[sameCharset.length - 1], `CHANGE_USER ${DE_PB}`);
+  });
+
+  it('follows an actual charset change', () => {
+    strict.equal(
+      otherCharset[otherCharset.length - 1],
+      `CHANGE_USER ${Charsets.GBK_CHINESE_CI}`
+    );
+  });
+});
 
 await describe('Collations whose id fits the handshake', async () => {
   const highestByte = await connectAndPing({ charset: 'UTF8MB4_0900_AI_CI' });
