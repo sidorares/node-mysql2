@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.26.4](https://github.com/sidorares/node-mysql2/compare/v3.26.3...v3.26.4) (2026-12-09)
+
+
+### Bug Fixes
+
+* **security:** wait for authCallback before dispatching client commands ([6e46a5b](https://github.com/sidorares/node-mysql2/commit/6e46a5bc1abf3d08e6eb8a89d32f2eb7a96ab25b))
+
 ## [3.26.3](https://github.com/sidorares/node-mysql2/compare/v3.26.2...v3.26.3) (2026-12-09)
 
 
