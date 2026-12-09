@@ -122,6 +122,25 @@ await describe('Pool cluster: namespace query and execute', async () => {
   poolCluster.end();
 });
 
+await describe('Pool cluster: query and execute only on namespaces', async () => {
+  const poolCluster = createPoolCluster();
+
+  it(() => {
+    strict.equal(
+      'query' in poolCluster,
+      false,
+      'should not expose query, as the core PoolCluster has none'
+    );
+    strict.equal(
+      'execute' in poolCluster,
+      false,
+      'should not expose execute, as the core PoolCluster has none'
+    );
+  });
+
+  await poolCluster.end();
+});
+
 await describe('Pool cluster: POOL_NOEXIST error', async () => {
   const poolCluster = createPoolCluster();
   poolCluster.add('SLAVE', config);
