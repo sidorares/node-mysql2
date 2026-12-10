@@ -277,12 +277,23 @@ describe('Parser cache', () => {
       ],
     ];
     for (const [name, options, config] of pairs) {
+      const inherited = {
+        ...base,
+        config,
+        options: { ...baseOptions, [name]: undefined },
+      };
+      const explicitFalse = {
+        ...base,
+        config,
+        options: { ...baseOptions, [name]: false },
+      };
       strict.equal(
-        sharesParser({ ...base, options }, { ...base, config }),
+        sharesParser({ ...base, options }, inherited),
         true,
-        name
+        `${name} inherited`
       );
-      strict.equal(sharesParser(base, { ...base, config }), false, name);
+      strict.equal(sharesParser(base, inherited), false, `${name} enabled`);
+      strict.equal(sharesParser(base, explicitFalse), true, `${name} disabled`);
     }
   });
 
