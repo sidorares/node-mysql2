@@ -1,11 +1,6 @@
 import type { ResultSetHeader } from '../../../promise.js';
-import process from 'node:process';
-import { describe, it, skip, strict } from 'poku';
+import { describe, it, strict } from 'poku';
 import { createConnection } from '../../common.test.mjs';
-
-if (`${process.env.MYSQL_CONNECTION_URL}`.includes('pscale_pw_')) {
-  skip('Skipping test for PlanetScale');
-}
 
 await describe('Regression #4771: session state change tracking', async () => {
   const connection = createConnection().promise();
