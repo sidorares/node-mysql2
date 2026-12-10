@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.26.5](https://github.com/sidorares/node-mysql2/compare/v3.26.4...v3.26.5) (2026-12-09)
+
+
+### Bug Fixes
+
+* **security:** cap the size of packets received from the server ([642e916](https://github.com/sidorares/node-mysql2/commit/642e91660a8dfc611f069fb0e53cf04238a65026))
+* support collations with an id above 255 ([#4765](https://github.com/sidorares/node-mysql2/issues/4765)) ([421a5bd](https://github.com/sidorares/node-mysql2/commit/421a5bdadda441c543b1199012c9a3b45ab34c8a))
+* **typeCast:** only warn about BINARY JSON when the column charset is binary ([#4758](https://github.com/sidorares/node-mysql2/issues/4758)) ([3bbd289](https://github.com/sidorares/node-mysql2/commit/3bbd289acece79d64ff7f1e5d0944a54924f22b2))
+
 ## [3.26.4](https://github.com/sidorares/node-mysql2/compare/v3.26.3...v3.26.4) (2026-12-09)
 
 
