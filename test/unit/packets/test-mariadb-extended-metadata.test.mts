@@ -211,6 +211,23 @@ describe('ColumnDefinition: MariaDB extended metadata', () => {
     strict.equal(column.flags, 128);
   });
 
+  it('should not read an extended metadata value past its block', () => {
+    // the value claims 5 bytes; the 3 after its 2 would be the fixed fields
+    const extended = Buffer.concat([
+      Buffer.from([0]),
+      Buffer.from([5]),
+      Buffer.from('ab'),
+    ]);
+    const column = new ColumnDefinition(
+      asPacket(buildColumnDefinitionPayload(extended)),
+      'utf8',
+      true
+    );
+    strict.equal(column.extendedTypeName, undefined);
+    strict.equal(column.columnType, 0xfe);
+    strict.equal(column.columnLength, 144);
+  });
+
   it('should parse an empty extended metadata block', () => {
     const column = new ColumnDefinition(
       asPacket(buildColumnDefinitionPayload(Buffer.alloc(0))),

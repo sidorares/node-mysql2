@@ -9,8 +9,13 @@ import net from 'node:net';
 import { Readable } from 'node:stream';
 import { describe, it, strict } from 'poku';
 import mysql from '../../../index.js';
+import Charsets from '../../../lib/constants/charsets.js';
 import ClientConstants from '../../../lib/constants/client.js';
 import ServerStatus from '../../../lib/constants/server_status.js';
+import ColumnDefinition from '../../../lib/packets/column_definition.js';
+import Packets from '../../../lib/packets/index.js';
+import ResultSetHeader from '../../../lib/packets/resultset_header.js';
+import TextRow from '../../../lib/packets/text_row.js';
 
 const COM_QUERY = 0x03;
 const COM_QUIT = 0x01;
@@ -65,6 +70,54 @@ const okPayload = (
   affectedRows: number,
   status: number = ServerStatus.SERVER_STATUS_AUTOCOMMIT
 ) => Buffer.from([0, affectedRows, 0, status & 0xff, status >> 8, 0, 0]);
+
+const lengthCoded = (value: string) =>
+  Buffer.concat([Buffer.from([value.length]), Buffer.from(value, 'utf8')]);
+
+const okReportingClientCharset = (charset: string) => {
+  const variable = Buffer.concat([
+    lengthCoded('character_set_client'),
+    lengthCoded(charset),
+  ]);
+  const change = Buffer.concat([Buffer.from([0, variable.length]), variable]);
+  const status =
+    ServerStatus.SERVER_STATUS_AUTOCOMMIT |
+    ServerStatus.SERVER_SESSION_STATE_CHANGED;
+  return Buffer.concat([
+    Buffer.from([0, 0, 0, status & 0xff, status >> 8, 0, 0, 0]),
+    Buffer.from([change.length]),
+    change,
+  ]);
+};
+
+const clientCharsetResult = (charset: string) =>
+  Buffer.concat(
+    [
+      ResultSetHeader.toPacket(1),
+      ColumnDefinition.toPacket(
+        {
+          catalog: 'def',
+          schema: '',
+          table: '',
+          orgTable: '',
+          name: '@@character_set_client',
+          orgName: '',
+          characterSet: Charsets.UTF8MB4_GENERAL_CI,
+          columnLength: 32,
+          columnType: 253,
+          flags: 0,
+          decimals: 0,
+        },
+        0
+      ),
+      Packets.EOF.toPacket(),
+      TextRow.toPacket([charset], 'utf8'),
+      Packets.EOF.toPacket(),
+    ].map((packet, index) => {
+      packet.writeHeader(index + 1);
+      return packet.buffer;
+    })
+  );
 
 const startScriptedServer = async (
   serverCapabilities = SERVER_CAPABILITIES
@@ -129,6 +182,9 @@ const startScriptedServer = async (
         : new Promise<void>((resolve) => waiters.push({ count, resolve })),
     reply: (sequenceId: number, payload: Buffer) => {
       state.socket?.write(frame(sequenceId, payload));
+    },
+    write: (packets: Buffer) => {
+      state.socket?.write(packets);
     },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
@@ -235,6 +291,42 @@ await describe('Pipelining: writes queued commands before earlier replies', asyn
   await server.close();
 });
 
+await describe('Pipelining: a client charset lost while commands are written ahead', async () => {
+  const server = await startScriptedServer(
+    SERVER_CAPABILITIES | ClientConstants.SESSION_TRACK
+  );
+  const connection = await connectTo(server.port);
+  const db = connection.promise();
+
+  const first = db.query('SELECT 1');
+  const second = db.query('SELECT 2');
+
+  await it('delivers the commands already sent before reading the charset back', async () => {
+    await server.waitForPackets(2);
+    server.reply(1, okReportingClientCharset('unknown-charset'));
+    server.reply(1, okPayload(2));
+    const [, [secondResult]] = await Promise.all([first, second]);
+    await server.waitForPackets(3);
+    server.write(clientCharsetResult('latin1'));
+    const third = db.query('SELECT 3');
+    await server.waitForPackets(4);
+    server.reply(1, okPayload(3));
+    const [thirdResult] = await third;
+
+    strict.deepEqual(
+      [affectedRows(secondResult), affectedRows(thirdResult)],
+      [2, 3]
+    );
+    strict.deepEqual(
+      server.received.map((packet) => packet.text),
+      ['SELECT 1', 'SELECT 2', 'SELECT @@character_set_client', 'SELECT 3']
+    );
+  });
+
+  connection.destroy();
+  await server.close();
+});
+
 await describe('Pipelining: session-changing statements are barriers', async () => {
   const server = await startScriptedServer();
   const connection = await connectTo(server.port);
@@ -262,13 +354,19 @@ await describe('Pipelining: session-changing statements are barriers', async () 
     await server.waitForPackets(2);
     server.reply(1, okPayload(2));
     await setNames;
-    await server.waitForPackets(3);
+    await server.waitForPackets(4);
+    server.write(clientCharsetResult('latin1'));
     server.reply(1, okPayload(3));
     await after;
 
     strict.deepEqual(
       server.received.map((packet) => packet.text),
-      ['SELECT 1', 'SET NAMES latin1', 'SELECT 2']
+      [
+        'SELECT 1',
+        'SET NAMES latin1',
+        'SELECT @@character_set_client',
+        'SELECT 2',
+      ]
     );
   });
 

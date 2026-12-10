@@ -59,20 +59,10 @@ exports.__defineGetter__(
   () => require('./promise.js').createPoolCluster
 );
 
-exports.__defineGetter__('Types', () => require('./lib/constants/types.js'));
-
-exports.__defineGetter__(
-  'TypedParameter',
-  () => require('./lib/packets/typed_parameter.js').types
-);
-
-exports.__defineGetter__('Charsets', () =>
-  require('./lib/constants/charsets.js')
-);
-
-exports.__defineGetter__('CharsetToEncoding', () =>
-  require('./lib/constants/charset_encodings.js')
-);
+exports.Types = require('./lib/constants/types.js');
+exports.TypedParameter = require('./lib/packets/typed_parameter.js').types;
+exports.Charsets = require('./lib/constants/charsets.js');
+exports.CharsetToEncoding = require('./lib/constants/charset_encodings.js');
 
 exports.setMaxParserCache = function (max) {
   parserCache.setMaxCache(max);

@@ -143,6 +143,8 @@ export interface ConnectionOptions {
    * A charset name (like utf8mb4) uses a fixed collation (utf8mb4_general_ci), not the server's default.
    * ARMSCII8, DEC8, EUCJPMS, GEOSTD8, KEYBCS2 and SWE7 are rejected with a TypeError: no available encoder
    * matches the server's table for them. Columns in those charsets still work over a UTF8MB4 connection.
+   * A collation with an id above 255 (like utf8mb4_de_pb_0900_ai_ci) does not fit the handshake: the connection
+   * authenticates with UTF8MB4_UNICODE_CI, then runs SET NAMES before it is ready, one extra round trip.
    * (Default: 'UTF8MB4_UNICODE_CI')
    */
   charset?: string;
@@ -352,6 +354,17 @@ export interface ConnectionOptions {
    * to one caller at a time.
    */
   pipelining?: boolean | number;
+
+  /**
+   * Maximum size, in bytes, of a packet received from the server, including
+   * one the server splits across several 16 MiB fragments. A larger packet
+   * fails the connection with a fatal `ER_NET_PACKET_TOO_LARGE` error, so a
+   * hostile server cannot exhaust the client's memory. Must be a positive
+   * integer.
+   *
+   * (Default: 1073741824, the largest `max_allowed_packet` a MySQL server allows)
+   */
+  maxAllowedPacket?: number;
 
   namedPlaceholders?: boolean;
 

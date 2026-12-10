@@ -206,6 +206,20 @@ Prepared statements (`execute()`) send values separately from the SQL and are no
 
 ---
 
+## Changing the connection charset
+
+`query()` encodes its SQL in the charset the server reads it in. Set that charset with the `charset` option, or with `changeUser({ charset })` on an open connection.
+
+A connection also follows `SET NAMES`, `SET CHARACTER SET` and `SET character_set_client` through the session state the server reports. When that report is missing (TiDB, ProxySQL, or MySQL with `character_set_client` left out of `session_track_system_variables`), the connection reads `@@character_set_client` back before its next command, and does the same after `reset()`. It also reads `@@character_set_client` back after connecting or `changeUser()` when the server greets with a different charset and either side is `big5`, `gbk`, `gb18030`, `sjis` or `cp932`, because a server that does not implement the requested charset keeps its own without an error (MariaDB has no `gb18030`, for example). If the server reports a charset the driver has no encoding for, the connection closes with `CLIENT_CHARSET_UNKNOWN` rather than encoding for the wrong charset.
+
+:::warning Cases the connection does not see
+
+When the server does not report the change, a stored procedure, a `SET` run through SQL `PREPARE` and `EXECUTE`, or `init_connect` can still change the charset unseen. Use the `charset` option instead.
+
+:::
+
+---
+
 ## Receiving rows as array of columns instead of hash with column name as key:
 
 ```js
@@ -349,6 +363,20 @@ Use the modern return-style function shown above.
 This is useful when implementing proxies as plaintext password might be not available.
 
 ---
+
+## Limiting the size of received packets
+
+`maxAllowedPacket` caps the size, in bytes, of every packet the client receives, like MySQL's own `max_allowed_packet`. The server splits a packet larger than 16 MiB into fragments, and the client keeps every fragment in memory until the last one arrives, so the cap is what stops a hostile or compromised server from making the client run out of memory with a packet that never ends, with or without `compress: true`. The client checks each packet's length as soon as its header arrives, before buffering its payload.
+
+```js
+const connection = mysql.createConnection({
+  host: 'localhost',
+  user: 'root',
+  maxAllowedPacket: 64 * 1024 * 1024,
+});
+```
+
+The default is `1073741824` (1 GiB), the largest `max_allowed_packet` a MySQL server accepts, so no packet a server is configured to send is ever refused. Set it to the server's own `max_allowed_packet`, or to the largest row or result the application expects, to keep each connection's memory lower. A larger packet fails the connection with a fatal `ER_NET_PACKET_TOO_LARGE` error.
 
 ## Graceful pool connection end
 
