@@ -1,8 +1,10 @@
 import { describe, it, strict } from 'poku';
 import mysql from '../../../index.js';
+import ClientConstants from '../../../lib/constants/client.js';
 import PacketParser from '../../../lib/packet_parser.js';
 import ColumnDefinition from '../../../lib/packets/column_definition.js';
 import Packet from '../../../lib/packets/packet.js';
+import ResultSetHeader from '../../../lib/packets/resultset_header.js';
 import getBinaryParser from '../../../lib/parsers/binary_parser.js';
 import getStaticBinaryParser from '../../../lib/parsers/static_binary_parser.js';
 import getStaticTextParser from '../../../lib/parsers/static_text_parser.js';
@@ -243,6 +245,33 @@ describe('ColumnDefinition: names and fixed fields stay inside the packet', () =
 
     strict.throws(
       () => new ColumnDefinition(truncatedAt(nameEnd), 'utf8'),
+      overrun
+    );
+  });
+});
+
+describe('ResultSetHeader: session state changes stay inside the packet', () => {
+  const connection = {
+    config: {},
+    serverEncoding: 'utf8',
+    _handshakePacket: {
+      capabilityFlags:
+        ClientConstants.PROTOCOL_41 | ClientConstants.SESSION_TRACK,
+    },
+  };
+  const okFields = [0x00, 0x00, 0x00, 0x02, 0x40, 0x00, 0x00, 0x00];
+  const okReportingStateChange = (flagLength: number) =>
+    packetBeforeNeighbour([...okFields, 0x03, 0x02, flagLength, 0x31]);
+
+  it('parses a state change flag that fills its packet exactly', () => {
+    const header = new ResultSetHeader(okReportingStateChange(1), connection);
+
+    strict.strictEqual(header.stateChanges?.trackStateChange, '1');
+  });
+
+  it('rejects a state change flag length past the end of the packet', () => {
+    strict.throws(
+      () => new ResultSetHeader(okReportingStateChange(5), connection),
       overrun
     );
   });

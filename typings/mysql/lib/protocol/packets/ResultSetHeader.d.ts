@@ -13,6 +13,12 @@ declare interface ResultSetHeader {
    * `changedRows` is deprecated and might be removed in the future major release. Please use `affectedRows` property instead.
    */
   changedRows: number;
+  stateChanges?: {
+    systemVariables: Record<string, string>;
+    schema: string | null;
+    gtids: string[];
+    trackStateChange: string | null;
+  };
 }
 
 export { ResultSetHeader };
