@@ -6,6 +6,8 @@ services:
     environment:
       MYSQL_DATABASE: 'test'
       MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+    volumes:
+      - ./fixtures/custom-conf/session-track.cnf:/etc/mysql/conf.d/session-track.cnf:ro
     ports:
       - '3306:3306'
     healthcheck:
