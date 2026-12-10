@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.26.6](https://github.com/sidorares/node-mysql2/compare/v3.26.5...v3.26.6) (2026-12-10)
+
+
+### Bug Fixes
+
+* support session state change tracking ([#4772](https://github.com/sidorares/node-mysql2/issues/4772)) ([8417be5](https://github.com/sidorares/node-mysql2/commit/8417be540739d07daed986c6472b373bc55a3007))
+
+
+### Performance Improvements
+
+* **compression:** inflate each compressed packet in a single zlib pass ([#4775](https://github.com/sidorares/node-mysql2/issues/4775)) ([db3639d](https://github.com/sidorares/node-mysql2/commit/db3639da02e6a22b2dc98487ba0d457f6ea1892e))
+
 ## [3.26.5](https://github.com/sidorares/node-mysql2/compare/v3.26.4...v3.26.5) (2026-12-09)
 
 
