@@ -11,8 +11,7 @@ await describe('Regression #4771: session state change tracking', async () => {
     const [result] =
       await connection.query<ResultSetHeader>('SET @tracked = 1');
 
-    // @ts-expect-error: TODO: implement typings
-    strict.equal(result.stateChanges.trackStateChange, '1');
+    strict.equal(result.stateChanges?.trackStateChange, '1');
   });
 
   await connection.end();
