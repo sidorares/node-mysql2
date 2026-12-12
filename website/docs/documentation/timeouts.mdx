@@ -26,7 +26,7 @@ MySQL2 has several options that limit how long something may take. Each one meas
 | [`connectTimeout`](#connecttimeout)                                           | Connection, pool and cluster node config | `10000` ms (`0` turns it off)                        | The connection object is created       | Login completes, or the connection fails or closes | A client timer                                                             | Fatal `ETIMEDOUT` error, socket destroyed                                                    |
 | [`timeout`](#per-query-timeout)                                               | `query()` and `execute()` options only   | None                                                 | The command is sent to the server      | The whole reply has arrived                        | A client timer                                                             | `PROTOCOL_SEQUENCE_TIMEOUT`, not fatal. The statement keeps running on the server            |
 | [`idleTimeout`](#pool-idletimeout-and-maxidle) with `maxIdle`                 | Pool config                              | `60000` ms, and `maxIdle` equal to `connectionLimit` | The connection is released to the pool | The connection is acquired again                   | A sweep once a second, only when `maxIdle` is lower than `connectionLimit` | Nothing. The idle connection is closed quietly                                               |
-| [`waitForConnections` and `queueLimit`](#waiting-for-a-pool-connection)       | Pool config                              | `true` and `0` (no limit)                            | -                                      | -                                                  | No timer: waiting for a pool connection has no time limit                  | `No connections available.` or `Queue limit reached.`, at once                               |
+| [`waitForConnections` and `queueLimit`](#waiting-for-a-pool-connection)       | Pool config                              | `true` and `0` (no limit)                            | -                                      | -                                                  | No timer: waiting for a pool connection has no time limit                  | `POOL_CONNLIMIT` or `POOL_ENQUEUELIMIT`, at once                                             |
 | [`restoreNodeTimeout`](#poolcluster-node-removal) with `removeNodeErrorCount` | Pool cluster config                      | `0` (remove the node for good) and `5`               | The node is taken offline              | `restoreNodeTimeout` has passed                    | The node's error count reaching `removeNodeErrorCount`                     | `'offline'` or `'remove'` event, then `POOL_NONEONLINE` or `POOL_NOEXIST` if no node is left |
 | [`enableKeepAlive` and `keepAliveInitialDelay`](#tcp-keep-alive)              | Connection and pool config               | `true`, and the operating system's delay             | The socket goes idle                   | Any traffic                                        | The operating system's TCP stack                                           | A fatal network error once the operating system gives up on the peer                         |
 
@@ -207,11 +207,11 @@ const pool = mysql.createPool({
 
 | Setting                       | Default | Result                                                                                                |
 | ----------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `waitForConnections: false`   | `true`  | Fails at once with `Error('No connections available.')`                                               |
-| `queueLimit` reached (if > 0) | `0`     | Fails at once with `Error('Queue limit reached.')`                                                    |
+| `waitForConnections: false`   | `true`  | Fails at once with `POOL_CONNLIMIT` (`No connections available.`)                                     |
+| `queueLimit` reached (if > 0) | `0`     | Fails at once with `POOL_ENQUEUELIMIT` (`Queue limit reached.`)                                       |
 | Otherwise                     | -       | Waits in the queue until a connection is released, or fails with `Pool is closed.` when the pool ends |
 
-**Waiting for a pool connection has no time limit**, and the per-query [`timeout`](#per-query-timeout) does not count it. Neither error above has a `code`, so match on `message`.
+**Waiting for a pool connection has no time limit**, and the per-query [`timeout`](#per-query-timeout) does not count it.
 
 To bound the wait yourself, make sure a connection that arrives too late goes back to the pool:
 
