@@ -2,7 +2,7 @@
 
 Application-shaped workloads (CRUD, transactions, report pages, exports, large values, bulk inserts, connection churn, mixed traffic) measured with pools and concurrency, reporting what an app owner cares about: throughput, p50/p95/p99/p99.9 latency, client CPU per query, event-loop lag, memory, fairness between concurrent callers.
 
-Findings from the first full run are in [RESULTS.md](RESULTS.md). The isolated client-internals harness (wire capture/replay, micro benchmarks) lives in [`../perf`](../perf/ANALYSIS.md).
+Findings from the first full run are in [RESULTS.md](RESULTS.md); the December rerun with #4707's pipelining is in [RESULTS-2026-12.md](RESULTS-2026-12.md). The isolated client-internals harness (wire capture/replay, micro benchmarks) lives in [`../perf`](../perf/ANALYSIS.md).
 
 ## Topology: keeping the server out of the client's numbers
 

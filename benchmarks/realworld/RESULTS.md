@@ -2,6 +2,8 @@
 
 _27 November 2026 · Apple M5 Pro host, colima Linux VM (6.8 kernel, 12 vCPUs) · MySQL 8.3.0 on 4 pinned vCPUs · client on 2 pinned vCPUs · Node 24.22.3 · Bun 1.4.5 · mysql2 3.24.6 (`master` @ 9f99d418f)_
 
+A rerun on 14 December 2026 against current `master` and #4707 with pipelining is in [RESULTS-2026-12.md](RESULTS-2026-12.md).
+
 Methodology and how to rerun: [README.md](README.md). 630 runs (5 driver/runtime combinations × 42 scenario/load cells × 3 shuffled repetitions, 2 s warmup + 4 s measured, a fresh process per run), 0 failures, no server restarts. Cells are medians of the 3 repetitions.
 
 ## Measurement quality

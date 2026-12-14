@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-const COMBOS = [
+const KNOWN_COMBOS = [
   'node/mysql2-query',
   'node/mysql2-execute',
   'bun/mysql2-query',
@@ -96,6 +96,11 @@ function main() {
       .filter(Boolean)
       .map((line) => JSON.parse(line))
   );
+  const present = new Set(records.map((r) => r.combo));
+  const COMBOS = [
+    ...KNOWN_COMBOS.filter((c) => present.has(c)),
+    ...[...present].filter((c) => !KNOWN_COMBOS.includes(c)).sort(),
+  ];
   const cells = aggregate(records);
   const get = (scenario, profile, combo) =>
     cells.get(`${scenario}|${profile}|${combo}`);
@@ -155,6 +160,32 @@ function main() {
   metricTable('p99 latency (ms), 8 VUs, pool 8', 'c8', 'p99', 2);
   metricTable('Event-loop lag max (ms), 8 VUs, pool 8', 'c8', 'lagMax', 1);
   metricTable('Peak RSS (MB), 8 VUs, pool 8', 'c8', 'rssMB', 0);
+  metricTable(
+    'Throughput, ops/s, 64 VUs on one connection',
+    'v64-conn1',
+    'opsPerSec',
+    0
+  );
+  metricTable(
+    'p99 latency (ms), 64 VUs on one connection',
+    'v64-conn1',
+    'p99',
+    2
+  );
+  metricTable(
+    'Client CPU per op (µs), 64 VUs on one connection',
+    'v64-conn1',
+    'cpuUs',
+    1
+  );
+  metricTable(
+    'Server CPU, % of one core, 64 VUs on one connection',
+    'v64-conn1',
+    'serverPct',
+    0
+  );
+  metricTable('Client CPU per op (µs), 32 VUs, pool 16', 'c32', 'cpuUs', 0);
+  metricTable('Client CPU per op (µs), 2 VUs, pool 2', 'c2', 'cpuUs', 0);
 
   const sweepProfiles = [
     ...new Set(
