@@ -376,7 +376,9 @@ const connection = mysql.createConnection({
 });
 ```
 
-The default is `1073741824` (1 GiB), the largest `max_allowed_packet` a MySQL server accepts, so no packet a server is configured to send is ever refused. Set it to the server's own `max_allowed_packet`, or to the largest row or result the application expects, to keep each connection's memory lower. A larger packet fails the connection with a fatal `ER_NET_PACKET_TOO_LARGE` error.
+The default is `67108864` (64 MiB), the MySQL server's own default `max_allowed_packet`. A larger packet fails the connection with a fatal `ER_NET_PACKET_TOO_LARGE` error. If the server's `max_allowed_packet` is raised so it can return larger rows or values, raise `maxAllowedPacket` to match, up to `1073741824` (1 GiB), the largest value a MySQL server accepts. Lower it to the largest row or result the application expects to keep each connection's memory lower.
+
+With `compress: true`, a few kilobytes on the wire can inflate to a full 16 MiB fragment, so the cap also bounds how much memory a small amount of compressed traffic can claim.
 
 ## Graceful pool connection end
 

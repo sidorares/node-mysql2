@@ -346,7 +346,7 @@ export interface ConnectionOptions {
    * hostile server cannot exhaust the client's memory. Must be a positive
    * integer.
    *
-   * (Default: 1073741824, the largest `max_allowed_packet` a MySQL server allows)
+   * (Default: 67108864, 64 MiB, the MySQL server's default `max_allowed_packet`)
    */
   maxAllowedPacket?: number;
 
