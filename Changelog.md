@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.27.0](https://github.com/sidorares/node-mysql2/compare/v3.26.7...v3.27.0) (2026-12-15)
+
+
+### Features
+
+* opt-in command pipelining per connection ([#4707](https://github.com/sidorares/node-mysql2/issues/4707)) ([0543790](https://github.com/sidorares/node-mysql2/commit/0543790779d4a3613c129d2ddee4627381ca3143))
+
+
+### Bug Fixes
+
+* **changeUser:** respect explicit passwords instead of inheriting the previous ones ([#4782](https://github.com/sidorares/node-mysql2/issues/4782)) ([1433343](https://github.com/sidorares/node-mysql2/commit/14333436b7e33995a1840d376d1cc3f389e7bbdd))
+* **pool-cluster:** report unavailable node errors asynchronously ([#4781](https://github.com/sidorares/node-mysql2/issues/4781)) ([f4ddbde](https://github.com/sidorares/node-mysql2/commit/f4ddbde0599ebbb7b4a42f3069f093be99bae109))
+* **pool:** call back without an error when ending a closed pool ([#4793](https://github.com/sidorares/node-mysql2/issues/4793)) ([da55049](https://github.com/sidorares/node-mysql2/commit/da55049dcd0253c4d3226f94f6767c8f9aa5456c))
+* **query:** fail only the query whose attributes cannot be encoded ([#4789](https://github.com/sidorares/node-mysql2/issues/4789)) ([acb7263](https://github.com/sidorares/node-mysql2/commit/acb72635bace681255294621dd9ea7bba84dfc1d))
+* run synchronously completing commands in a loop ([#4790](https://github.com/sidorares/node-mysql2/issues/4790)) ([9f87337](https://github.com/sidorares/node-mysql2/commit/9f8733779e3a1bc7f801eaf715a0036c91e49f62))
+* **typings:** allow indexing Types with FieldPacket.type ([#4582](https://github.com/sidorares/node-mysql2/issues/4582)) ([266bcef](https://github.com/sidorares/node-mysql2/commit/266bcefac153798dfe816372c11bfe7576c147ba)), closes [#3279](https://github.com/sidorares/node-mysql2/issues/3279)
+
 ## [3.26.7](https://github.com/sidorares/node-mysql2/compare/v3.26.6...v3.26.7) (2026-12-14)
 
 
