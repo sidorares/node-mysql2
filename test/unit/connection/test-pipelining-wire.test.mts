@@ -465,7 +465,7 @@ await describe('Pipelining: a custom queryFormat is a barrier, even with noBacks
   await server.close();
 });
 
-await describe('Pipelining: a command that throws while written ahead', async () => {
+await describe('Pipelining: a query whose attributes cannot be encoded while written ahead', async () => {
   const server = await startScriptedServer(
     SERVER_CAPABILITIES | ClientConstants.CLIENT_QUERY_ATTRIBUTES
   );
@@ -478,20 +478,33 @@ await describe('Pipelining: a command that throws while written ahead', async ()
     },
   };
 
-  const outcomes = Promise.allSettled([
-    db.query('SELECT 1'),
-    db.query({ sql: 'SELECT 2', attributes }),
-    db.query('SELECT 3'),
-  ]);
+  const first = db.query('SELECT 1');
+  const failing = db.query({ sql: 'SELECT 2', attributes }).then(
+    () => null,
+    (error: Error) => error
+  );
+  const third = db.query('SELECT 3');
 
-  await it('fails the connection and every command on it, as without pipelining', async () => {
-    const settled = await outcomes;
+  await it('fails only that query and writes the next one ahead', async () => {
+    await endOfTick();
+
+    strict.equal(await failing, unreadable);
+    strict.deepEqual(writtenAhead(connection), ['SELECT 3']);
+  });
+
+  await it('delivers the replies of the other queries', async () => {
+    await server.waitForPackets(2);
+    server.reply(1, okPayload(1));
+    server.reply(1, okPayload(3));
+    const [[firstResult], [thirdResult]] = await Promise.all([first, third]);
 
     strict.deepEqual(
-      settled.map((outcome) =>
-        outcome.status === 'rejected' ? outcome.reason : outcome.status
-      ),
-      [unreadable, unreadable, unreadable]
+      [affectedRows(firstResult), affectedRows(thirdResult)],
+      [1, 3]
+    );
+    strict.deepEqual(
+      server.received.map((packet) => packet.text.slice(-'SELECT 1'.length)),
+      ['SELECT 1', 'SELECT 3']
     );
   });
 
