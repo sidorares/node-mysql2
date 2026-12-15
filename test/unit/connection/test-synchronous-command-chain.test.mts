@@ -38,44 +38,47 @@ const startServer = async () => {
   return { server, port, received };
 };
 
-await describe('Commands that complete without a reply run in a loop', async () => {
-  const { server, port, received } = await startServer();
-  const connection = mysql.createConnection({
-    host: '127.0.0.1',
-    port,
-    user: 'root',
+for (const pipelining of [undefined, 32]) {
+  await describe(`Commands that complete without a reply run in a loop (pipelining: ${pipelining})`, async () => {
+    const { server, port, received } = await startServer();
+    const connection = mysql.createConnection({
+      host: '127.0.0.1',
+      port,
+      user: 'root',
+      pipelining,
+    });
+    const errors: Error[] = [];
+    connection.on('error', (error: Error) => errors.push(error));
+
+    const inFlight = connection.promise().query('SELECT 1');
+    for (let id = 0; id < QUEUED_CLOSES; id++) {
+      // @ts-expect-error: internal access
+      connection.addCommand(new CloseStatement(id));
+    }
+    await inFlight;
+    const nextQueryError = await connection
+      .promise()
+      .query('SELECT 2')
+      .then(
+        () => null,
+        (error: Error) => error
+      );
+
+    it('keeps the connection usable after a long run of queued commands', () => {
+      strict.deepEqual(errors, []);
+      strict.equal(nextQueryError, null);
+      strict.equal(connection.state, 'authenticated');
+    });
+
+    it('sends every queued command', () => {
+      strict.equal(received.closes, QUEUED_CLOSES);
+    });
+
+    await connection
+      .promise()
+      .end()
+      .catch(() => {});
+    // @ts-expect-error: TODO: implement typings
+    server.close();
   });
-  const errors: Error[] = [];
-  connection.on('error', (error: Error) => errors.push(error));
-
-  const inFlight = connection.promise().query('SELECT 1');
-  for (let id = 0; id < QUEUED_CLOSES; id++) {
-    // @ts-expect-error: internal access
-    connection.addCommand(new CloseStatement(id));
-  }
-  await inFlight;
-  const nextQueryError = await connection
-    .promise()
-    .query('SELECT 2')
-    .then(
-      () => null,
-      (error: Error) => error
-    );
-
-  it('keeps the connection usable after a long run of queued commands', () => {
-    strict.deepEqual(errors, []);
-    strict.equal(nextQueryError, null);
-    strict.equal(connection.state, 'authenticated');
-  });
-
-  it('sends every queued command', () => {
-    strict.equal(received.closes, QUEUED_CLOSES);
-  });
-
-  await connection
-    .promise()
-    .end()
-    .catch(() => {});
-  // @ts-expect-error: TODO: implement typings
-  server.close();
-});
+}

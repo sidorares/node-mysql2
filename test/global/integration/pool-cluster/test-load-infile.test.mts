@@ -19,7 +19,7 @@ const table = 'pool_cluster_load_infile_test';
 const createTable = `CREATE TEMPORARY TABLE ${table} (id INT)`;
 const load = `LOAD DATA LOCAL INFILE 'ids.csv' INTO TABLE ${table} (id)`;
 const config = {
-  ...getConfig(),
+  ...getConfig({ pipelining: false }),
   connectionLimit: 1,
   infileStreamFactory: () => Readable.from([Buffer.from('1\n2\n')]),
 };
