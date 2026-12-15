@@ -1,5 +1,6 @@
 import type { RowDataPacket } from '../../../../index.js';
 import type { PoolConnection } from '../../../../promise.js';
+import { createServer as createNetServer } from 'node:net';
 import { describe, it, skip, strict } from 'poku';
 import { createPool } from '../../../../promise.js';
 import { config } from '../../../common.test.mjs';
@@ -110,6 +111,24 @@ await describe('asyncDispose should wait for a pool that is still closing', asyn
 
   it('should resolve only after the pool has closed', () => {
     strict.strictEqual(endedBeforeDispose, true);
+  });
+});
+
+await describe('asyncDispose should not rethrow a handled end() error', async () => {
+  const closedPort = await new Promise<number>((resolve) => {
+    const probe = createNetServer().listen(0, () => {
+      const { port } = probe.address() as { port: number };
+      probe.close(() => resolve(port));
+    });
+  });
+
+  await it('should leave the scope without an error', async () => {
+    await strict.doesNotReject(async () => {
+      await using pool = createPool({ host: '127.0.0.1', port: closedPort });
+      pool.getConnection().catch(() => {});
+
+      await pool.end().catch(() => {});
+    });
   });
 });
 

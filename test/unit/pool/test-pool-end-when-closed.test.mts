@@ -30,6 +30,53 @@ const end = (pool: Pool) => {
   return result;
 };
 
+const createSlowServer = async () => {
+  let respond = () => {};
+  let queryReceived = () => {};
+  const received = new Promise<void>((resolve) => {
+    queryReceived = resolve;
+  });
+  const slowServer = await new Promise<ReturnType<typeof createServer>>(
+    (resolve) => {
+      const listening = createServer(
+        () => resolve(listening),
+        (conn) => {
+          conn.on('query', () => {
+            respond = () => conn.writeOk();
+            queryReceived();
+          });
+        }
+      );
+    }
+  );
+  // @ts-expect-error: internal access
+  const slowPort: number = slowServer._port;
+
+  return {
+    port: slowPort,
+    received,
+    respond: () => respond(),
+    close: () =>
+      new Promise<void>((resolve) => {
+        slowServer.close(() => resolve());
+      }),
+  };
+};
+
+// a callback-less end() rethrows its error; catch it here instead of poku
+const nextUncaughtException = () => {
+  const listeners = process.listeners('uncaughtException');
+  process.removeAllListeners('uncaughtException');
+  return new Promise<unknown>((resolve) => {
+    process.once('uncaughtException', (err) => {
+      for (const listener of listeners) {
+        process.on('uncaughtException', listener);
+      }
+      resolve(err);
+    });
+  });
+};
+
 await describe('Pool end() called again with a callback', async () => {
   const pool = await createPoolWithConnection();
 
@@ -83,39 +130,19 @@ await describe('Pool end() called again after the first end() failed', async () 
     end(pool),
     end(pool),
   ]);
-  const [laterError] = await end(pool);
 
   it('should fail the first end()', () => {
     strict.ok(firstError);
   });
 
-  it('should pass the same error to every later end()', () => {
-    strict.equal(secondError, firstError);
-    strict.equal(laterError, firstError);
+  it('should call back without an error once the pool has closed', () => {
+    strict.equal(secondError, undefined);
   });
 });
 
 await describe('Pool end() called again while a query is running', async () => {
-  let respond = () => {};
-  let queryReceived = () => {};
-  const received = new Promise<void>((resolve) => {
-    queryReceived = resolve;
-  });
-  const slowServer = await new Promise<ReturnType<typeof createServer>>(
-    (resolve) => {
-      const listening = createServer(
-        () => resolve(listening),
-        (conn) => {
-          conn.on('query', () => {
-            respond = () => conn.writeOk();
-            queryReceived();
-          });
-        }
-      );
-    }
-  );
-  // @ts-expect-error: internal access
-  const pool = mysql.createPool({ port: slowServer._port, connectionLimit: 1 });
+  const slowServer = await createSlowServer();
+  const pool = mysql.createPool({ port: slowServer.port, connectionLimit: 1 });
   const events: string[] = [];
 
   const query = new Promise<void>((resolve) => {
@@ -124,7 +151,7 @@ await describe('Pool end() called again while a query is running', async () => {
       resolve();
     });
   });
-  await received;
+  await slowServer.received;
 
   pool.end(() => events.push('first end'));
   pool.end(() => events.push('second end'));
@@ -135,12 +162,9 @@ await describe('Pool end() called again while a query is running', async () => {
   await new Promise((resolve) => setImmediate(resolve));
   const beforeResponse = [...events];
 
-  respond();
+  slowServer.respond();
   await Promise.all([query, thirdEnd]);
-
-  await new Promise<void>((resolve) => {
-    slowServer.close(() => resolve());
-  });
+  await slowServer.close();
 
   it('should not call back while the query is still running', () => {
     strict.deepEqual(beforeResponse, []);
@@ -151,6 +175,38 @@ await describe('Pool end() called again while a query is running', async () => {
       events.filter((event) => event !== 'query'),
       ['first end', 'second end', 'third end']
     );
+  });
+});
+
+await describe('Pool end() called again after a callback that throws', async () => {
+  const slowServer = await createSlowServer();
+  const pool = mysql.createPool({ port: slowServer.port, connectionLimit: 1 });
+  const connection = await pool.promise().getConnection();
+  const connectionError = new Promise<unknown>((resolve) => {
+    connection.connection.once('error', resolve);
+  });
+  const query = connection.query('SELECT SLEEP(1)');
+  await slowServer.received;
+
+  const callbackError = new Error('bug in the first callback');
+  pool.end(() => {
+    throw callbackError;
+  });
+  pool.end(() => {
+    throw new Error('bug in the second callback');
+  });
+  const third = pool.promise().end();
+
+  slowServer.respond();
+  const [, , thrown] = await Promise.all([query, third, connectionError]);
+  await slowServer.close();
+
+  await it('should still settle the queued end()', async () => {
+    await strict.doesNotReject(third);
+  });
+
+  it('should rethrow the error of the first callback', () => {
+    strict.equal(thrown, callbackError);
   });
 });
 
@@ -180,16 +236,7 @@ await describe('Pool end() without a callback called again before it fails', asy
   const pool = mysql.createPool({ port: closedPort, connectionLimit: 1 });
   pool.getConnection(() => {});
 
-  const listeners = process.listeners('uncaughtException');
-  process.removeAllListeners('uncaughtException');
-  const thrown = new Promise<unknown>((resolve) => {
-    process.once('uncaughtException', (err) => {
-      for (const listener of listeners) {
-        process.on('uncaughtException', listener);
-      }
-      resolve(err);
-    });
-  });
+  const thrown = nextUncaughtException();
   pool.end();
   const second = pool
     .promise()
@@ -206,6 +253,50 @@ await describe('Pool end() without a callback called again before it fails', asy
   });
 
   it('should reject the queued end() with the same error', () => {
+    strict.equal(secondError, firstError);
+  });
+});
+
+await describe('Pool end() without a callback called again with a callback that throws', async () => {
+  const pool = mysql.createPool({ port: closedPort, connectionLimit: 1 });
+  pool.getConnection(() => {});
+
+  const thrown = nextUncaughtException();
+  pool.end();
+  pool.end(() => {
+    throw new Error('bug in the queued callback');
+  });
+  const [firstError, [thirdError]] = await Promise.all([thrown, end(pool)]);
+
+  it('should throw the error of the end() without a callback', () => {
+    strict.equal(
+      (firstError as NodeJS.ErrnoException | undefined)?.code,
+      'ECONNREFUSED'
+    );
+  });
+
+  it('should still call the end() queued after the one that throws', () => {
+    strict.equal(thirdError, firstError);
+  });
+});
+
+await describe('Pool end() whose callback rethrows called again before it fails', async () => {
+  const pool = mysql.createPool({ port: closedPort, connectionLimit: 1 });
+  pool.getConnection(() => {});
+
+  const thrown = nextUncaughtException();
+  pool.end((err) => {
+    if (err) {
+      throw err;
+    }
+  });
+  const [[firstError], [secondError]] = await Promise.all([
+    thrown.then((err): [unknown] => [err]),
+    end(pool),
+  ]);
+
+  it('should still call the queued end() with the same error', () => {
+    strict.ok(firstError);
     strict.equal(secondError, firstError);
   });
 });
