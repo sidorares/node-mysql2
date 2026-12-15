@@ -31,7 +31,6 @@ await describe('pool cluster remove() after end()', async () => {
 
 await describe('pool cluster getConnection() after end()', async () => {
   const cluster = await createEndedCluster();
-  cluster.on('warn', () => {});
 
   await it('should reject with the closed pool error', async () => {
     await strict.rejects(cluster.getConnection('NODE'), {

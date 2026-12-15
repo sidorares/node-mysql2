@@ -95,6 +95,24 @@ await describe('asyncDispose should handle manual end before asyncDispose on poo
   });
 });
 
+await describe('asyncDispose should wait for a pool that is still closing', async () => {
+  await using pool = createPool({ ...config, connectionLimit: 1 });
+  const conn: PoolConnection = await pool.getConnection();
+  const query = conn.query('SELECT SLEEP(0.1)');
+
+  let ended = false;
+  const end = pool.end().then(() => {
+    ended = true;
+  });
+  await pool[Symbol.asyncDispose]();
+  const endedBeforeDispose = ended;
+  await Promise.all([query, end]);
+
+  it('should resolve only after the pool has closed', () => {
+    strict.strictEqual(endedBeforeDispose, true);
+  });
+});
+
 await describe('await using should handle manual `destroy` before automatic dispose on pool connection', async () => {
   await using pool = createPool({ ...config, connectionLimit: 1 });
 
