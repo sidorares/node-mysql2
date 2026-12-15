@@ -220,11 +220,7 @@ describe('parseGeometryValue: Malformed Payload Handling', () => {
     const payload = buildWKBLineString(1, pointData);
     const { buffer, start, end } = buildGeometryPacket(payload);
     const packet = new Packet(0, buffer, start, end);
-    const result = packet.parseGeometryValue();
 
-    strict.ok(Array.isArray(result));
-    strict.strictEqual(result.length, 1);
-    strict.strictEqual(result[0].x, 1.0);
-    strict.strictEqual(result[0].y, 2.0);
+    strict.deepStrictEqual(packet.parseGeometryValue(), [{ x: 1.0, y: 2.0 }]);
   });
 });

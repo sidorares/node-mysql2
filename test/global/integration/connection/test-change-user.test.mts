@@ -9,7 +9,7 @@ if (`${process.env.MYSQL_CONNECTION_URL}`.includes('pscale_pw_')) {
 }
 
 await describe('Change User', async () => {
-  const connection = createConnection();
+  const connection = createConnection({ allowPublicKeyRetrieval: true });
   const onlyUsername = function (name: string) {
     return name.substring(0, name.indexOf('@'));
   };

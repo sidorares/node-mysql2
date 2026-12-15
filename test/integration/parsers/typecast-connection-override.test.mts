@@ -1,0 +1,30 @@
+import type { RowDataPacket, TypeCastField } from '../../../promise.js';
+import { describe, it, strict } from 'poku';
+import { createConnection } from '../../common.test.mjs';
+
+type Row = RowDataPacket & { label: unknown };
+
+await describe('typeCast set on the connection, with a non-function typeCast on the query', async () => {
+  const connection = createConnection({
+    typeCast: (field: TypeCastField, next) =>
+      field.name === 'label' ? `${field.string()}!` : next(),
+  }).promise();
+  const sql = "SELECT 'one' AS label";
+
+  for (const method of ['query', 'execute'] as const) {
+    for (const typeCast of [undefined, true, false]) {
+      await it(`${method} with typeCast: ${typeCast} applies it on a cached parser too`, async () => {
+        for (let i = 0; i < 2; i++) {
+          const [rows] =
+            method === 'query'
+              ? await connection.query<Row[]>({ sql, typeCast })
+              : await connection.execute<Row[]>({ sql, typeCast });
+
+          strict.equal(rows[0].label, 'one!');
+        }
+      });
+    }
+  }
+
+  await connection.end();
+});

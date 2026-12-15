@@ -29,6 +29,18 @@
   --ifm-table-background: transparent !important;
 }
 
+code[class*='language-'],
+pre[class*='language-'] {
+  font-size: 0.85em;
+
+  .token {
+    &.comment {
+      font-size: 0.9em;
+      font-style: normal !important;
+    }
+  }
+}
+
 [data-theme='light'] {
   code[class*='language-'],
   pre[class*='language-'] {
@@ -59,15 +71,12 @@
   }
 }
 
-code[class*='language-'],
-pre[class*='language-'] {
-  font-size: 0.85em;
+// A block inside any item makes MDX wrap every item of the list in `<p>`
+.markdown li > p {
+  margin-top: 0;
 
-  .token {
-    &.comment {
-      font-size: 0.9em;
-      font-style: normal !important;
-    }
+  &:last-child {
+    margin-bottom: 0;
   }
 }
 

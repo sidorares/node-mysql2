@@ -135,6 +135,7 @@ connection.query('SELEC 1 + 1', (err, rows) => {
 ```
 
 - It will work for both **createConnection**, **createPool** and **createPoolCluster** connections.
+- A value that cannot be formatted, such as one whose `toSqlString()` throws, also reaches `err` on **createPool** and **createPoolCluster** connections. Without a callback, listen for `error` on the returned query. On a **createConnection** connection, `query()` throws it instead, so wrap that call in a `try-catch` block.
 
 </FAQ>
 
@@ -270,6 +271,7 @@ try {
 ```
 
 - It will work for both **createConnection**, **createPool** and **createPoolCluster** connections.
+- A value that cannot be formatted, such as one whose `toSqlString()` throws, rejects the query the same way.
 
 </FAQ>
 

@@ -10,6 +10,7 @@ type MockConnection = {
   handlePacket: (packet: unknown) => void;
   _handleNetworkError: (err: NodeJS.ErrnoException) => void;
   _bumpCompressedSequenceId: (numPackets: number) => void;
+  _packetParserOptions: () => object;
   packetParser?: { execute: (chunk: Buffer) => void };
 };
 
@@ -38,6 +39,7 @@ await describe('compressed protocol: reused packet is read before inflate', asyn
     new Promise<number>((resolve, reject) => {
       const conn: MockConnection = {
         write() {},
+        _packetParserOptions: () => ({}),
         handlePacket() {},
         _handleNetworkError(e) {
           reject(e);

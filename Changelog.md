@@ -1,5 +1,139 @@
 # Changelog
 
+## [3.26.7](https://github.com/sidorares/node-mysql2/compare/v3.26.6...v3.26.7) (2026-12-14)
+
+
+### Bug Fixes
+
+* **connection:** allow createQuery() without a config ([#4743](https://github.com/sidorares/node-mysql2/issues/4743)) ([53db633](https://github.com/sidorares/node-mysql2/commit/53db6336d9964f55f8007d21ec4fa0f510c450c6))
+* honor per-query date and big number options set to false ([#4778](https://github.com/sidorares/node-mysql2/issues/4778)) ([53f845c](https://github.com/sidorares/node-mysql2/commit/53f845c3b470dbddf705202d7cb012286bf6d09c))
+* keep connection attributes after changeUser ([#4777](https://github.com/sidorares/node-mysql2/issues/4777)) ([598d04e](https://github.com/sidorares/node-mysql2/commit/598d04efd5cfb4f7a472e965f79ce632d027f324))
+* parse nested geometry collections without recursion ([#4788](https://github.com/sidorares/node-mysql2/issues/4788)) ([c82bd5b](https://github.com/sidorares/node-mysql2/commit/c82bd5b5d20fc7a0ff814ba24bd0e63c097a9aff))
+* **pool:** defer the queue limit error and set the mysqljs error codes ([#4776](https://github.com/sidorares/node-mysql2/issues/4776)) ([853a2a9](https://github.com/sidorares/node-mysql2/commit/853a2a93c39e861a5ee3398283598be4833fffa2))
+
+## [3.26.6](https://github.com/sidorares/node-mysql2/compare/v3.26.5...v3.26.6) (2026-12-10)
+
+
+### Bug Fixes
+
+* support session state change tracking ([#4772](https://github.com/sidorares/node-mysql2/issues/4772)) ([8417be5](https://github.com/sidorares/node-mysql2/commit/8417be540739d07daed986c6472b373bc55a3007))
+
+
+### Performance Improvements
+
+* **compression:** inflate each compressed packet in a single zlib pass ([#4775](https://github.com/sidorares/node-mysql2/issues/4775)) ([db3639d](https://github.com/sidorares/node-mysql2/commit/db3639da02e6a22b2dc98487ba0d457f6ea1892e))
+
+## [3.26.5](https://github.com/sidorares/node-mysql2/compare/v3.26.4...v3.26.5) (2026-12-09)
+
+
+### Bug Fixes
+
+* **security:** cap the size of packets received from the server ([642e916](https://github.com/sidorares/node-mysql2/commit/642e91660a8dfc611f069fb0e53cf04238a65026))
+* support collations with an id above 255 ([#4765](https://github.com/sidorares/node-mysql2/issues/4765)) ([421a5bd](https://github.com/sidorares/node-mysql2/commit/421a5bdadda441c543b1199012c9a3b45ab34c8a))
+* **typeCast:** only warn about BINARY JSON when the column charset is binary ([#4758](https://github.com/sidorares/node-mysql2/issues/4758)) ([3bbd289](https://github.com/sidorares/node-mysql2/commit/3bbd289acece79d64ff7f1e5d0944a54924f22b2))
+
+## [3.26.4](https://github.com/sidorares/node-mysql2/compare/v3.26.3...v3.26.4) (2026-12-09)
+
+
+### Bug Fixes
+
+* **security:** wait for authCallback before dispatching client commands ([6e46a5b](https://github.com/sidorares/node-mysql2/commit/6e46a5bc1abf3d08e6eb8a89d32f2eb7a96ab25b))
+
+## [3.26.3](https://github.com/sidorares/node-mysql2/compare/v3.26.2...v3.26.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* move past a DATE value of unexpected length ([6ccd9a4](https://github.com/sidorares/node-mysql2/commit/6ccd9a49dc511557c52b17d4ac16da02964a5015))
+* **security:** reject packet values that run past the end of their packet ([3fcc4aa](https://github.com/sidorares/node-mysql2/commit/3fcc4aae1d1076870a1f72aa06b962de7b4ce925))
+
+## [3.26.2](https://github.com/sidorares/node-mysql2/compare/v3.26.1...v3.26.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* expose `Types`, `Charsets`, `CharsetToEncoding` and `TypedParameter` as ESM named exports ([#4755](https://github.com/sidorares/node-mysql2/issues/4755)) ([3fa7968](https://github.com/sidorares/node-mysql2/commit/3fa7968e7aab68dcf5e0cc7540896aa5025b813e))
+* **security:** only treat own table keys as existing in nestTables rows ([7fef25b](https://github.com/sidorares/node-mysql2/commit/7fef25b6fb8b859b29a3a252475475bc01a91a79))
+* **security:** read the client charset back when it may be stale ([66f19c9](https://github.com/sidorares/node-mysql2/commit/66f19c902dbea68146065129856228b33c88d081))
+
+## [3.26.1](https://github.com/sidorares/node-mysql2/compare/v3.26.0...v3.26.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **compression:** check packet order on compressed packets, not inner ones ([#4749](https://github.com/sidorares/node-mysql2/issues/4749)) ([e14945a](https://github.com/sidorares/node-mysql2/commit/e14945a86a22e2bb2c8f8378bd1c737c65110061)), closes [#778](https://github.com/sidorares/node-mysql2/issues/778)
+* **compression:** stop "packets out of order" warnings after sending 16MB or more ([#4747](https://github.com/sidorares/node-mysql2/issues/4747)) ([68b64e3](https://github.com/sidorares/node-mysql2/commit/68b64e3d6976ddfbe75245e1060329af0e9d1148)), closes [#4746](https://github.com/sidorares/node-mysql2/issues/4746)
+* **pool-cluster:** use the pool's rowsAsArray and infileStreamFactory in query() ([#4731](https://github.com/sidorares/node-mysql2/issues/4731)) ([233f699](https://github.com/sidorares/node-mysql2/commit/233f6995ee1e8222eedc918cee1bcaaebf113216))
+* **promise:** remove PoolCluster query() and execute(), which always reject ([#4736](https://github.com/sidorares/node-mysql2/issues/4736)) ([88f603b](https://github.com/sidorares/node-mysql2/commit/88f603bf23d0fec96d90f0ec903af4a35c43f027))
+
+## [3.26.0](https://github.com/sidorares/node-mysql2/compare/v3.25.0...v3.26.0) (2026-11-30)
+
+
+### Features
+
+* require opt-in to retrieve the server RSA public key without TLS ([cdf1b82](https://github.com/sidorares/node-mysql2/commit/cdf1b82e4a454405cf2bf7ffc8404228e4cd8963))
+
+
+### Bug Fixes
+
+* keep escaped SQL intact on non-UTF-8 connection charsets ([4bd4699](https://github.com/sidorares/node-mysql2/commit/4bd46999e1d2342b7e1406be26d0cdbb5270210b))
+* **ssl:** reject plaintext packets before the TLS handshake completes ([abcf681](https://github.com/sidorares/node-mysql2/commit/abcf681ab305f4075d6c7b7bc07129cd86040f55))
+
+
+### Performance Improvements
+
+* **benchmarks:** add real-world benchmark harness for Node, Bun and Bun.SQL ([#4712](https://github.com/sidorares/node-mysql2/issues/4712)) ([b7806f1](https://github.com/sidorares/node-mysql2/commit/b7806f11b4fd9b17a514a4fc1bd07eba1112a832))
+
+## [3.25.0](https://github.com/sidorares/node-mysql2/compare/v3.24.6...v3.25.0) (2026-11-29)
+
+
+### Features
+
+* always escape for the `NO_BACKSLASH_ESCAPES` SQL mode with the `noBackslashEscapes` option ([#4718](https://github.com/sidorares/node-mysql2/issues/4718)) ([782afb9](https://github.com/sidorares/node-mysql2/commit/782afb9920b12de4091e68db13743e562f7bc5e5))
+* expand an object marked in placeholders ([#4669](https://github.com/sidorares/node-mysql2/issues/4669)) ([f0feca2](https://github.com/sidorares/node-mysql2/commit/f0feca211bcb5d63b3dc9c25fba875e7bbe50ab5))
+* read named placeholders with SQL Escaper, following the SQL mode ([#4719](https://github.com/sidorares/node-mysql2/issues/4719)) ([78884e2](https://github.com/sidorares/node-mysql2/commit/78884e281ad6137182d6ab1cfd9ec23a19a8055f))
+* reject excess prepared-statement bind parameters ([#4591](https://github.com/sidorares/node-mysql2/issues/4591)) ([9906f1e](https://github.com/sidorares/node-mysql2/commit/9906f1e2a7c55b75cd80b15e1b577295f0e58199)), closes [#4589](https://github.com/sidorares/node-mysql2/issues/4589)
+* require the columns `expand()` may expand ([#4720](https://github.com/sidorares/node-mysql2/issues/4720)) ([539ac50](https://github.com/sidorares/node-mysql2/commit/539ac5018cfb3358e386cf086a8fbaa763a5b35c))
+* **ssl:** forward ecdhCurve, sigalgs, secureOptions, pfx and crl to the secure context ([#4711](https://github.com/sidorares/node-mysql2/issues/4711)) ([d96287a](https://github.com/sidorares/node-mysql2/commit/d96287a45d6cc6afd0760df019df5130ff546eb8)), closes [#2394](https://github.com/sidorares/node-mysql2/issues/2394)
+
+
+### Bug Fixes
+
+* bind a plain Uint8Array parameter as BLOB ([#4676](https://github.com/sidorares/node-mysql2/issues/4676)) ([3df8fc4](https://github.com/sidorares/node-mysql2/commit/3df8fc44ffb2e0377b28534999c963cd543c56f1))
+* bind typed array and DataView parameters as the bytes they view ([#4679](https://github.com/sidorares/node-mysql2/issues/4679)) ([8b62839](https://github.com/sidorares/node-mysql2/commit/8b62839efd7965c9c28fda84688476ea00565ed8))
+* **config:** check own properties in getSSLProfile and getCharsetNumber ([#4694](https://github.com/sidorares/node-mysql2/issues/4694)) ([727c412](https://github.com/sidorares/node-mysql2/commit/727c4120ad0ca192a7fca8a44d237986be472cd9))
+* consume the response after a LOCAL INFILE failure ([#4661](https://github.com/sidorares/node-mysql2/issues/4661)) ([a7839ff](https://github.com/sidorares/node-mysql2/commit/a7839ffdebb4efee1219969049f34cfe677b8f51))
+* decode MariaDB JSON in binary columns as UTF-8 ([#4663](https://github.com/sidorares/node-mysql2/issues/4663)) ([25c88d2](https://github.com/sidorares/node-mysql2/commit/25c88d2dc42b76d6318378b55a69c1b1ffa354d9))
+* encode JSON objects with shadowed constructors ([#4688](https://github.com/sidorares/node-mysql2/issues/4688)) ([da0f872](https://github.com/sidorares/node-mysql2/commit/da0f872bc112ae21e453d81d383118153baad0c9))
+* escape values for the session's `NO_BACKSLASH_ESCAPES` SQL mode ([#4684](https://github.com/sidorares/node-mysql2/issues/4684)) ([ef0dfa4](https://github.com/sidorares/node-mysql2/commit/ef0dfa494a4fd30d82fa8ce5af3d2e46049d85ea))
+* honor per-query decimalNumbers and jsonStrings ([#4675](https://github.com/sidorares/node-mysql2/issues/4675)) ([a1234e6](https://github.com/sidorares/node-mysql2/commit/a1234e65e53f87494fc72fefd403c5982f5a2a76))
+* keep a date or time's fraction digits under execute ([#4677](https://github.com/sidorares/node-mysql2/issues/4677)) ([51bc44d](https://github.com/sidorares/node-mysql2/commit/51bc44daab1db222aa9a46702bef78047d27c6a3))
+* keep manually prepared statements out of the execute() cache ([#4715](https://github.com/sidorares/node-mysql2/issues/4715)) ([9635b34](https://github.com/sidorares/node-mysql2/commit/9635b344164955a90aa354ad4b466b3839ca9940))
+* map hp8 to hproman8 and reject charsets without a matching encoder ([#4704](https://github.com/sidorares/node-mysql2/issues/4704)) ([ef31454](https://github.com/sidorares/node-mysql2/commit/ef31454fba83e0c8c7e0072f86bbbaa9aef844d8))
+* only announce client capabilities that the server supports ([#4626](https://github.com/sidorares/node-mysql2/issues/4626)) ([f4f9714](https://github.com/sidorares/node-mysql2/commit/f4f971402e8158d4133dc64fd0ae0e8e1b39f2a3))
+* **packets:** trim server TIME fractions in linear time ([#4716](https://github.com/sidorares/node-mysql2/issues/4716)) ([190870a](https://github.com/sidorares/node-mysql2/commit/190870a9c96e14628bf1443643720e46649a6f65))
+* parse 16 and 17 digit floats like parseFloat ([#4687](https://github.com/sidorares/node-mysql2/issues/4687)) ([bd144d5](https://github.com/sidorares/node-mysql2/commit/bd144d54cbed483c1b03a81f7bd20edfbb1cf3a1))
+* parse the flags option without a backtracking regular expression ([#4714](https://github.com/sidorares/node-mysql2/issues/4714)) ([ca2deb9](https://github.com/sidorares/node-mysql2/commit/ca2deb985f9606715c21239650fb317ef28734a1))
+* **pool-cluster:** report query formatting errors instead of crashing ([#4717](https://github.com/sidorares/node-mysql2/issues/4717)) ([12c933e](https://github.com/sidorares/node-mysql2/commit/12c933eb8e05d45dcd079bfd47a062ed1edf5ae3))
+* reject bind parameters that have no encoding ([#4690](https://github.com/sidorares/node-mysql2/issues/4690)) ([8e9cf2e](https://github.com/sidorares/node-mysql2/commit/8e9cf2e147858729b5268293b40beade8efb7f70))
+* release a LOCAL INFILE stream when its load ends ([#4685](https://github.com/sidorares/node-mysql2/issues/4685)) ([f11f669](https://github.com/sidorares/node-mysql2/commit/f11f669c98f6fc7e31dc5e51a291b3cf7b86450d))
+* resolve the connection typeCast before the parser cache key ([#4681](https://github.com/sidorares/node-mysql2/issues/4681)) ([4cc59ff](https://github.com/sidorares/node-mysql2/commit/4cc59ff99c7c23071d4709c8e6b767fdbe7051ed))
+* typeCast false under execute, a throwing typeCast, and static parser parity ([#4683](https://github.com/sidorares/node-mysql2/issues/4683)) ([b39481f](https://github.com/sidorares/node-mysql2/commit/b39481fe8b1bbbe310adcc20aa28611434acadf6))
+
+
+### Performance Improvements
+
+* build date and time strings without arrays ([#4682](https://github.com/sidorares/node-mysql2/issues/4682)) ([f2bdc77](https://github.com/sidorares/node-mysql2/commit/f2bdc77f46fbec9b160f057b5dcd49dc3f808790))
+* grow the prepared statement cache on demand ([#4710](https://github.com/sidorares/node-mysql2/issues/4710)) ([186505d](https://github.com/sidorares/node-mysql2/commit/186505d2bd01f3564a67f6917515747769d1709c)), closes [#4708](https://github.com/sidorares/node-mysql2/issues/4708)
+* skip Long for safe BIGINT strings and reuse binary typeCast fields ([#4678](https://github.com/sidorares/node-mysql2/issues/4678)) ([caf5c5b](https://github.com/sidorares/node-mysql2/commit/caf5c5bbaaff60a6d16504296d03f2f81ecbc98e))
+
+## [3.24.6](https://github.com/sidorares/node-mysql2/compare/v3.24.5...v3.24.6) (2026-10-13)
+
+
+### Bug Fixes
+
+* allocate a new LOCAL INFILE terminator packet per write ([#4580](https://github.com/sidorares/node-mysql2/issues/4580)) ([8c068ef](https://github.com/sidorares/node-mysql2/commit/8c068efa427f1a6afef250beda6716b8520f07d9)), closes [#4568](https://github.com/sidorares/node-mysql2/issues/4568)
+
 ## [3.24.5](https://github.com/sidorares/node-mysql2/compare/v3.24.4...v3.24.5) (2026-09-29)
 
 

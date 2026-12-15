@@ -9,6 +9,7 @@ type MockConnection = {
   handlePacket: (packet: unknown) => void;
   _handleNetworkError: (err: NodeJS.ErrnoException) => void;
   _bumpCompressedSequenceId: (numPackets: number) => void;
+  _packetParserOptions: () => object;
   packetParser?: { execute: (chunk: Buffer) => void };
 };
 
@@ -42,6 +43,7 @@ await describe('compressed protocol: inflate output limit', async () => {
     const err = await new Promise<NodeJS.ErrnoException>((resolve, reject) => {
       feedFrame(frame, {
         write() {},
+        _packetParserOptions: () => ({}),
         handlePacket() {
           reject(
             new Error(
@@ -67,6 +69,7 @@ await describe('compressed protocol: inflate output limit', async () => {
     await new Promise<void>((resolve, reject) => {
       feedFrame(frame, {
         write() {},
+        _packetParserOptions: () => ({}),
         handlePacket() {
           resolve();
         },

@@ -3,8 +3,10 @@
 // connection options relevant for multifactor authentication.
 // Modifications copyright (c) 2021, Oracle and/or its affiliates.
 
+import { KeyLike, RsaPublicKey } from 'crypto';
 import { EventEmitter } from 'events';
 import { Readable } from 'stream';
+import { PxfObject } from 'tls';
 import { Timezone } from 'sql-escaper';
 import { Query, QueryError } from './protocol/sequences/Query.js';
 import { Prepare, PrepareStatementInfo } from './protocol/sequences/Prepare.js';
@@ -26,7 +28,7 @@ export interface SslOptions {
   /**
    * A string or buffer holding the PFX or PKCS12 encoded private key, certificate and CA certificates
    */
-  pfx?: string;
+  pfx?: string | Buffer | Array<string | Buffer | PxfObject>;
 
   /**
    * Either a string/buffer or list of strings/Buffers holding the PEM encoded private key(s) to use
@@ -49,14 +51,29 @@ export interface SslOptions {
   ca?: string | string[] | Buffer | Buffer[];
 
   /**
-   * Either a string or list of strings of PEM encoded CRLs (Certificate Revocation List)
+   * Either a string/Buffer or list of strings/Buffers of PEM encoded CRLs (Certificate Revocation List)
    */
-  crl?: string | string[];
+  crl?: string | string[] | Buffer | Buffer[];
 
   /**
    * A string describing the ciphers to use or exclude
    */
   ciphers?: string;
+
+  /**
+   * A colon-separated list of the groups offered for the key exchange, in order of preference, e.g. `'P-256'` or `'X25519:P-256'`
+   */
+  ecdhCurve?: string;
+
+  /**
+   * A colon-separated list of the signature algorithms offered to the server, e.g. `'ECDSA+SHA256:RSA-PSS+SHA256'`
+   */
+  sigalgs?: string;
+
+  /**
+   * A bitmask of `SSL_OP_*` flags from `crypto.constants` that changes the OpenSSL protocol behavior, e.g. `crypto.constants.SSL_OP_NO_TLSv1_2`
+   */
+  secureOptions?: number;
 
   /**
    * You can also connect to a MySQL server without properly providing the appropriate CA to trust. You should not do this.
@@ -122,9 +139,13 @@ export interface ConnectionOptions {
   database?: string;
 
   /**
-   * The charset for the connection. This is called 'collation' in the SQL-level of MySQL (like utf8_general_ci).
-   * If a SQL-level charset is specified (like utf8mb4) then the default collation for that charset is used.
-   * (Default: 'UTF8_GENERAL_CI')
+   * The charset for the connection. This is called 'collation' in the SQL-level of MySQL (like utf8mb4_unicode_ci).
+   * A charset name (like utf8mb4) uses a fixed collation (utf8mb4_general_ci), not the server's default.
+   * ARMSCII8, DEC8, EUCJPMS, GEOSTD8, KEYBCS2 and SWE7 are rejected with a TypeError: no available encoder
+   * matches the server's table for them. Columns in those charsets still work over a UTF8MB4 connection.
+   * A collation with an id above 255 (like utf8mb4_de_pb_0900_ai_ci) does not fit the handshake: the connection
+   * authenticates with UTF8MB4_UNICODE_CI, then runs SET NAMES before it is ready, one extra round trip.
+   * (Default: 'UTF8MB4_UNICODE_CI')
    */
   charset?: string;
 
@@ -162,6 +183,11 @@ export interface ConnectionOptions {
    * Stringify objects instead of converting to values. (Default: 'false')
    */
   stringifyObjects?: boolean;
+
+  /**
+   * Escape every value in a form that reads the same with or without the `NO_BACKSLASH_ESCAPES` SQL mode, whatever the server's status flags report. Enable it when the server may run in that mode. (Default: false)
+   */
+  noBackslashEscapes?: boolean;
 
   /**
    * Allow connecting to MySQL instances that ask for the old (insecure) authentication method. (Default: false)
@@ -304,7 +330,25 @@ export interface ConnectionOptions {
 
   isServer?: boolean;
 
+  /**
+   * Maximum number of prepared statements cached per connection. The cache grows
+   * as statements are prepared, and the least recently used statement is closed
+   * once the limit is reached. Must be a positive integer.
+   *
+   * (Default: 16000)
+   */
   maxPreparedStatements?: number;
+
+  /**
+   * Maximum size, in bytes, of a packet received from the server, including
+   * one the server splits across several 16 MiB fragments. A larger packet
+   * fails the connection with a fatal `ER_NET_PACKET_TOO_LARGE` error, so a
+   * hostile server cannot exhaust the client's memory. Must be a positive
+   * integer.
+   *
+   * (Default: 1073741824, the largest `max_allowed_packet` a MySQL server allows)
+   */
+  maxAllowedPacket?: number;
 
   namedPlaceholders?: boolean;
 
@@ -343,6 +387,25 @@ export interface ConnectionOptions {
    * (Default: false)
    */
   enableCleartextPlugin?: boolean;
+
+  /**
+   * Allow the `caching_sha2_password` and `sha256_password` plugins to request
+   * the server's RSA public key over a connection without TLS. The key cannot
+   * be verified, so anyone on the network path can substitute their own and
+   * recover the password. Prefer TLS (`ssl`) or a pinned `serverPublicKey`.
+   *
+   * Connections over TLS or a Unix socket never need this flag.
+   *
+   * (Default: false)
+   */
+  allowPublicKeyRetrieval?: boolean;
+
+  /**
+   * The server's trusted RSA public key (PEM), used by `caching_sha2_password`
+   * and `sha256_password` to encrypt the password without requesting the key
+   * from the server.
+   */
+  serverPublicKey?: RsaPublicKey | KeyLike;
 
   authPlugins?: {
     [key: string]: AuthPlugin;

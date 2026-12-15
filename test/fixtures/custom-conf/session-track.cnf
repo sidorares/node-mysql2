@@ -1,0 +1,6 @@
+[mysqld]
+session_track_state_change=ON
+session_track_transaction_info=CHARACTERISTICS
+loose-gtid_mode=ON
+loose-enforce_gtid_consistency=ON
+loose-session_track_gtids=OWN_GTID

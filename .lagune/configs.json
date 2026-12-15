@@ -1,0 +1,17 @@
+{
+  "$schema": "https://lagune.ai/schemas/configs.json",
+  "categories": ["owasp", "javascript"],
+  "checkers": {
+    "ignore": [
+      ".claude",
+      ".agents",
+      "benchmarks",
+      "fixtures",
+      "scripts",
+      "tools",
+      "test",
+      "website",
+      "poku.config.js"
+    ]
+  }
+}

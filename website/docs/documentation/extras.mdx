@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Extra Features
 
 ## Named placeholders
@@ -25,6 +28,198 @@ connection.query('select ? + ? as z', [1, 1], (err, rows) => {
 });
 ```
 
+A name inside a string, a backtick identifier, or a comment is left as written and takes no value. While the connection escapes for the [`NO_BACKSLASH_ESCAPES`](#the-no_backslash_escapes-sql-mode) SQL mode, names are read by that mode's rules too.
+
+---
+
+## Expanding an object at any placeholder
+
+:::warning Never expand user-controlled keys
+
+Object expansion turns keys into SQL identifiers. Untrusted keys let an attacker choose which columns a query reads or changes, exposing or overwriting data outside the intended operation.
+
+**Never pass a request body or another object with user-controlled keys to a `SET ?` assignment.** `expand()` requires the columns it may expand as its second argument, and every other key stays out of the statement:
+
+```js
+// `body` arrives as { name: 'Ana', role: 'admin' } from a request
+await connection.query('UPDATE users SET ? WHERE id = ?', [
+  expand(body, ['name', 'email']),
+  1,
+]);
+// UPDATE users SET `name` = 'Ana' WHERE id = 1
+```
+
+Validate user-supplied values before binding them.
+
+:::
+
+`query()` and `format()` expand a bound plain object or `Map` into `` `key` = value `` pairs only inside a `SET` or `ON DUPLICATE KEY UPDATE` assignment list. Everywhere else, unmarked objects are converted to quoted strings, such as `'[object Object]'` for a plain object or `'[object Map]'` for a `Map`.
+
+To expand one object at any `?`, mark it with `mysql.expand()` and the columns it may expand. Only the marked value expands, and every other object in the statement keeps the default behavior:
+
+<Tabs>
+  <TabItem value='Promise' default>
+
+```js
+import { createConnection, expand, format } from 'mysql2/promise';
+
+const connection = await createConnection({/* your config */});
+
+await connection.query('SELECT * FROM users WHERE ? AND status = ?', [
+  expand({ role: 'admin' }, ['role']),
+  'active',
+]);
+// SELECT * FROM users WHERE `role` = 'admin' AND status = 'active'
+
+format('?', [expand({ id: 1 }, ['id'])]);
+// `id` = 1
+```
+
+  </TabItem>
+  <TabItem value='Callback'>
+
+```js
+const mysql = require('mysql2');
+
+const connection = mysql.createConnection({/* your config */});
+
+connection.query('SELECT * FROM users WHERE ? AND status = ?', [
+  mysql.expand({ role: 'admin' }, ['role']),
+  'active',
+]);
+// SELECT * FROM users WHERE `role` = 'admin' AND status = 'active'
+
+mysql.format('?', [mysql.expand({ id: 1 }, ['id'])]);
+// `id` = 1
+```
+
+  </TabItem>
+</Tabs>
+
+- `mysql2/promise` exports the same `expand()`.
+- A mark expands with the `stringifyObjects` option enabled as well.
+- With named placeholders, pass the mark under its name. A lone object is read as the named values themselves:
+
+  ```js
+  connection.query(
+    { sql: 'SELECT * FROM users WHERE :filter', namedPlaceholders: true },
+    { filter: mysql.expand({ role: 'admin' }, ['role']) }
+  );
+  // SELECT * FROM users WHERE `role` = 'admin'
+  ```
+
+- A key the object only inherits never expands, and an allowed column the object lacks is left out of the statement, not set to `NULL`.
+- A mark nested inside an array, a `Set`, an object, or a `Map` does not expand. `expand()` rejects non-object values, `null`, arrays, `Set` instances, dates, `Uint8Array` instances (including buffers), `raw()` values, existing marks, and allowed columns that are missing or not an array of strings with a `TypeError`.
+- A mark created by your own copy of **SQL Escaper** expands too, limited to the columns given when it was marked. That `expand()` takes them as optional, and copies older than 1.9.0 ignore them, so such a mark can expand every own key of its object.
+
+Prepared statements reject marked values with a `TypeError`, whether prepared automatically or explicitly. Use `query()` instead.
+
+### 🚫 Unsafe counterexample
+
+:::danger SQL injection through unrestricted object expansion
+
+Validate that an ID has the expected scalar type before binding it. Under unrestricted object expansion, the condition below matches every row instead of filtering by ID.
+
+```js
+// `id` arrives as { id: true } from a JSON request body
+connection.query('SELECT * FROM users WHERE id = ?', [id]);
+// Unsafe unrestricted expansion:
+// SELECT * FROM users WHERE id = `id` = true
+// Current MySQL2 default:
+// SELECT * FROM users WHERE id = '[object Object]'
+```
+
+- Please, **do not copy this pattern**.
+
+:::
+
+See the [`expand` section of the **SQL Escaper** README](https://github.com/mysqljs/sql-escaper#expand) for the full behavior.
+
+---
+
+## The `NO_BACKSLASH_ESCAPES` SQL mode
+
+Under the [`NO_BACKSLASH_ESCAPES`](https://dev.mysql.com/doc/refman/8.4/en/sql-mode.html#sqlmode_no_backslash_escapes) SQL mode, a backslash in a string is an ordinary character, so escaping a quote with a backslash no longer keeps a value inside its string.
+
+A connection follows the mode the server reports in its status flags. While the mode is on, `query()`, `connection.format()` and `connection.escape()` write every value in a form both modes read the same way: a quote is doubled, and a value holding a backslash becomes an expression that rebuilds it. Outside the mode, values are escaped with backslashes, as before:
+
+```js
+await connection.query("SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES'");
+
+connection.escape("it's");
+// 'it''s'
+
+connection.escape('C:\\dir');
+// REPLACE('C:\%dir', '\%', LEFT('\%', 1))
+```
+
+A query's values are escaped when `query()` is called. A query queued behind a mode change is escaped for both modes, and the one matching the mode at send time is sent.
+
+:::warning Cases the status flags miss
+
+- A stored procedure or function that changes `sql_mode` can leave the server reporting its own mode after it returns, until the next statement that sets `sql_mode`.
+- `init_connect` runs after the handshake, so a mode it sets is seen only once a statement returns.
+- A multiple-statement query that changes the mode is escaped for the mode in effect before it runs.
+- `pool.escape()` and `pool.format()` have no session to follow and escape with backslashes, as do `mysql.escape()` and `mysql.format()` unless their last argument is `{ noBackslashEscapes: true }`.
+- A custom `queryFormat` runs once, in `query()`, and escapes for the mode in effect at that moment, even when the query is queued behind a mode change.
+
+:::
+
+### Always escaping for both modes
+
+When the server may run in the mode, set the `noBackslashEscapes` option. Every value is then written in the form both modes read the same way, whatever the status flags report, which covers each case above, including `pool.escape()` and `pool.format()`:
+
+```js
+const pool = mysql.createPool({
+  /* your config */
+  noBackslashEscapes: true,
+});
+
+pool.escape('C:\\dir');
+// REPLACE('C:\%dir', '\%', LEFT('\%', 1))
+```
+
+:::warning Limits
+
+- The server accepts that expression wherever a value is allowed, but not where the syntax takes only a quoted string, such as `IDENTIFIED BY`. Such a statement fails with a syntax error.
+- While values are escaped for the mode, a quote that follows an odd number of backslashes in the SQL text, as in `'it\'s'`, makes `query()` or `format()` with values to bind throw a `TypeError`, because the two modes read that text differently. A query queued behind a mode change fails with that error instead. Pass that text as a value.
+- A value with `toSqlString()` receives the SQL mode to pass on to the `mysql.format()` or `mysql.escape()` calls that build its SQL:
+
+  ```js
+  const subquery = {
+    toSqlString: (sqlMode) =>
+      mysql.format(
+        'SELECT id FROM users WHERE name = ?',
+        [name],
+        false,
+        'local',
+        sqlMode
+      ),
+  };
+
+  connection.query('SELECT * FROM posts WHERE author_id IN (?)', [subquery]);
+  ```
+
+Prepared statements (`execute()`) send values separately from the SQL and are not affected.
+
+:::
+
+---
+
+## Changing the connection charset
+
+`query()` encodes its SQL in the charset the server reads it in. Set that charset with the `charset` option, or with `changeUser({ charset })` on an open connection.
+
+A connection also follows `SET NAMES`, `SET CHARACTER SET` and `SET character_set_client` through the session state the server reports. When that report is missing (TiDB, ProxySQL, or MySQL with `character_set_client` left out of `session_track_system_variables`), the connection reads `@@character_set_client` back before its next command, and does the same after `reset()`. It also reads `@@character_set_client` back after connecting or `changeUser()` when the server greets with a different charset and either side is `big5`, `gbk`, `gb18030`, `sjis` or `cp932`, because a server that does not implement the requested charset keeps its own without an error (MariaDB has no `gb18030`, for example). If the server reports a charset the driver has no encoding for, the connection closes with `CLIENT_CHARSET_UNKNOWN` rather than encoding for the wrong charset.
+
+:::warning Cases the connection does not see
+
+When the server does not report the change, a stored procedure, a `SET` run through SQL `PREPARE` and `EXECUTE`, or `init_connect` can still change the charset unseen. Use the `charset` option instead.
+
+:::
+
+---
+
 ## Receiving rows as array of columns instead of hash with column name as key:
 
 ```js
@@ -40,6 +235,8 @@ connection.query(options, (err, results) => {
   */
 });
 ```
+
+---
 
 ## Sending tabular data with 'load infile' and local stream:
 
@@ -95,6 +292,8 @@ connection.query(
   onInserted
 );
 ```
+
+---
 
 ## Connecting using custom stream:
 
@@ -157,9 +356,27 @@ TypeError: cb is not a function
 
 Use the modern return-style function shown above.
 
+---
+
 ## In addition to password `createConnection()`, `createPool()` and `changeUser()` accept `passwordSha1` option.
 
 This is useful when implementing proxies as plaintext password might be not available.
+
+---
+
+## Limiting the size of received packets
+
+`maxAllowedPacket` caps the size, in bytes, of every packet the client receives, like MySQL's own `max_allowed_packet`. The server splits a packet larger than 16 MiB into fragments, and the client keeps every fragment in memory until the last one arrives, so the cap is what stops a hostile or compromised server from making the client run out of memory with a packet that never ends, with or without `compress: true`. The client checks each packet's length as soon as its header arrives, before buffering its payload.
+
+```js
+const connection = mysql.createConnection({
+  host: 'localhost',
+  user: 'root',
+  maxAllowedPacket: 64 * 1024 * 1024,
+});
+```
+
+The default is `1073741824` (1 GiB), the largest `max_allowed_packet` a MySQL server accepts, so no packet a server is configured to send is ever refused. Set it to the server's own `max_allowed_packet`, or to the largest row or result the application expects, to keep each connection's memory lower. A larger packet fails the connection with a fatal `ER_NET_PACKET_TOO_LARGE` error.
 
 ## Graceful pool connection end
 

@@ -29,10 +29,12 @@ interface CacheOptions {
     boolean | number | ((field: TypeCastField, next: TypeCastNext) => unknown);
   timezone?: string;
   decimalNumbers?: boolean | object;
+  jsonStrings?: boolean;
   dateStrings?: boolean | string | string[];
 }
 
 interface CacheConfig {
+  typeCast?: (field: TypeCastField, next: TypeCastNext) => unknown;
   supportBigNumbers?: boolean;
   bigNumberStrings?: boolean;
   timezone?: string;
@@ -232,7 +234,7 @@ describe('Parser cache', () => {
         { ...baseOptions, dateStrings: ['DATE', 'DATETIME'] },
         baseConfig,
       ],
-      ['config jsonStrings', baseOptions, { ...baseConfig, jsonStrings: true }],
+      ['jsonStrings', { ...baseOptions, jsonStrings: true }, baseConfig],
     ];
     const inputs: Input[] = variants.map(([, options, config]) => ({
       ...base,
@@ -275,12 +277,23 @@ describe('Parser cache', () => {
       ],
     ];
     for (const [name, options, config] of pairs) {
+      const inherited = {
+        ...base,
+        config,
+        options: { ...baseOptions, [name]: undefined },
+      };
+      const explicitFalse = {
+        ...base,
+        config,
+        options: { ...baseOptions, [name]: false },
+      };
       strict.equal(
-        sharesParser({ ...base, options }, { ...base, config }),
+        sharesParser({ ...base, options }, inherited),
         true,
-        name
+        `${name} inherited`
       );
-      strict.equal(sharesParser(base, { ...base, config }), false, name);
+      strict.equal(sharesParser(base, inherited), false, `${name} enabled`);
+      strict.equal(sharesParser(base, explicitFalse), true, `${name} disabled`);
     }
   });
 
@@ -485,6 +498,31 @@ describe('Parser cache', () => {
       _hashKey('text', [unnamed], baseOptions, baseConfig),
       _hashKey('text', [idField], baseOptions, baseConfig)
     );
+  });
+
+  it('compiles once when the connection typeCast replaces the query one', () => {
+    const config: CacheConfig = {
+      ...baseConfig,
+      typeCast: (_: TypeCastField, next: TypeCastNext) => next(),
+    };
+    const typeCastAtCompile: string[] = [];
+    clearCache();
+    for (let i = 0; i < 3; i++) {
+      getParser(
+        'binary',
+        base.fields,
+        { ...baseOptions },
+        config,
+        (_: CacheField[], options: CacheOptions) => {
+          typeCastAtCompile.push(typeof options.typeCast);
+          options.typeCast = config.typeCast;
+          return {};
+        }
+      );
+    }
+    clearCache();
+
+    strict.deepEqual(typeCastAtCompile, ['function']);
   });
 
   it('resizes the cache through setMaxCache', () => {

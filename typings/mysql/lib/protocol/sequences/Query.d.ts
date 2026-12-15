@@ -1,7 +1,7 @@
 import { Sequence } from './Sequence.js';
 import { OkPacket, RowDataPacket, FieldPacket } from '../packets/index.js';
 import { Readable } from 'stream';
-import { Raw, Timezone } from 'sql-escaper';
+import { Expand, Raw, Timezone } from 'sql-escaper';
 import { TypeCast } from '../../parsers/typeCast.js';
 import { TypedParameterValue } from '../../TypedParameter.js';
 
@@ -15,7 +15,7 @@ export type ExecuteValues =
   | null
   | Blob
   | Buffer
-  | Uint8Array
+  | ArrayBufferView
   | ExecuteValues[]
   | { [key: string]: ExecuteValues };
 
@@ -31,6 +31,7 @@ export type QueryValues =
   | Buffer
   | Uint8Array
   | Raw
+  | Expand
   | ({} | null | undefined)[]
   | { [key: string]: QueryValues };
 
@@ -58,10 +59,9 @@ export interface QueryOptions {
   namedPlaceholders?: boolean;
 
   /**
-   * Every operation takes an optional inactivity timeout option. This allows you to specify appropriate timeouts for
-   * operations. It is important to note that these timeouts are not part of the MySQL protocol, and rather timeout
-   * operations through the client. This means that when a timeout is reached, the connection it occurred on will be
-   * destroyed and no further operations can be performed.
+   * The maximum time, in milliseconds, that the query may take, counted from when it starts running until its whole
+   * result has been received. It is not reset when data arrives. With `stream()`, receiving pauses while the consumer
+   * falls behind, so that time counts too.
    */
   timeout?: number;
 
@@ -143,6 +143,18 @@ export interface QueryOptions {
    * This option is ignored if supportBigNumbers is disabled.
    */
   bigNumberStrings?: boolean;
+
+  /**
+   * DECIMAL and NEWDECIMAL types will be returned as numbers if this option is set to `true` ( default: `false`).
+   */
+  decimalNumbers?: boolean;
+
+  /**
+   * Force JSON to be returned as string
+   *
+   * (Default: false)
+   */
+  jsonStrings?: boolean;
 
   /**
    * Force date types (TIMESTAMP, DATETIME, DATE) to be returned as strings rather then inflated into JavaScript Date

@@ -13,7 +13,6 @@ const {
   captureStackHolder,
   applyCapturedStack,
 } = require('./lib/promise/capture_local_err.js');
-const makeDoneCb = require('./lib/promise/make_done_cb.js');
 const PromisePoolConnection = require('./lib/promise/pool_connection.js');
 const inheritEvents = require('./lib/promise/inherit_events.js');
 const PromisePoolNamespace = require('./lib/promise/pool_cluster');
@@ -39,9 +38,6 @@ function createConnectionPromise(opts) {
     });
   });
 }
-
-// note: the callback of "changeUser" is not called on success
-// hence there is no possibility to call "resolve"
 
 function createPromisePool(opts) {
   const corePool = createPool(opts);
@@ -79,36 +75,6 @@ class PromisePoolCluster extends EventEmitter {
           }
         }
       );
-    });
-  }
-
-  query(sql, args) {
-    const corePoolCluster = this.poolCluster;
-    const stackHolder = captureStackHolder(PromisePoolCluster.prototype.query);
-    if (typeof args === 'function') {
-      throw new Error(
-        'Callback function is not available with promise clients.'
-      );
-    }
-    return new this.Promise((resolve, reject) => {
-      const done = makeDoneCb(resolve, reject, stackHolder);
-      corePoolCluster.query(sql, args, done);
-    });
-  }
-
-  execute(sql, args) {
-    const corePoolCluster = this.poolCluster;
-    const stackHolder = captureStackHolder(
-      PromisePoolCluster.prototype.execute
-    );
-    if (typeof args === 'function') {
-      throw new Error(
-        'Callback function is not available with promise clients.'
-      );
-    }
-    return new this.Promise((resolve, reject) => {
-      const done = makeDoneCb(resolve, reject, stackHolder);
-      corePoolCluster.execute(sql, args, done);
     });
   }
 
@@ -184,26 +150,17 @@ exports.escape = SqlString.escape;
 exports.escapeId = SqlString.escapeId;
 exports.format = SqlString.format;
 exports.raw = SqlString.raw;
+exports.expand = require('./lib/expand.js');
 exports.Connection = PromiseConnection;
 exports.PoolConnection = PromisePoolConnection;
 exports.PromisePool = PromisePool;
 exports.PromiseConnection = PromiseConnection;
 exports.PromisePoolConnection = PromisePoolConnection;
 
-exports.__defineGetter__('Types', () => require('./lib/constants/types.js'));
-
-exports.__defineGetter__(
-  'TypedParameter',
-  () => require('./lib/packets/typed_parameter.js').types
-);
-
-exports.__defineGetter__('Charsets', () =>
-  require('./lib/constants/charsets.js')
-);
-
-exports.__defineGetter__('CharsetToEncoding', () =>
-  require('./lib/constants/charset_encodings.js')
-);
+exports.Types = require('./lib/constants/types.js');
+exports.TypedParameter = require('./lib/packets/typed_parameter.js').types;
+exports.Charsets = require('./lib/constants/charsets.js');
+exports.CharsetToEncoding = require('./lib/constants/charset_encodings.js');
 
 exports.setMaxParserCache = function (max) {
   parserCache.setMaxCache(max);
