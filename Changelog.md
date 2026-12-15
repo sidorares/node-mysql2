@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.26.7](https://github.com/sidorares/node-mysql2/compare/v3.26.6...v3.26.7) (2026-12-14)
+
+
+### Bug Fixes
+
+* **connection:** allow createQuery() without a config ([#4743](https://github.com/sidorares/node-mysql2/issues/4743)) ([53db633](https://github.com/sidorares/node-mysql2/commit/53db6336d9964f55f8007d21ec4fa0f510c450c6))
+* honor per-query date and big number options set to false ([#4778](https://github.com/sidorares/node-mysql2/issues/4778)) ([53f845c](https://github.com/sidorares/node-mysql2/commit/53f845c3b470dbddf705202d7cb012286bf6d09c))
+* keep connection attributes after changeUser ([#4777](https://github.com/sidorares/node-mysql2/issues/4777)) ([598d04e](https://github.com/sidorares/node-mysql2/commit/598d04efd5cfb4f7a472e965f79ce632d027f324))
+* parse nested geometry collections without recursion ([#4788](https://github.com/sidorares/node-mysql2/issues/4788)) ([c82bd5b](https://github.com/sidorares/node-mysql2/commit/c82bd5b5d20fc7a0ff814ba24bd0e63c097a9aff))
+* **pool:** defer the queue limit error and set the mysqljs error codes ([#4776](https://github.com/sidorares/node-mysql2/issues/4776)) ([853a2a9](https://github.com/sidorares/node-mysql2/commit/853a2a93c39e861a5ee3398283598be4833fffa2))
+
 ## [3.26.6](https://github.com/sidorares/node-mysql2/compare/v3.26.5...v3.26.6) (2026-12-10)
 
 
