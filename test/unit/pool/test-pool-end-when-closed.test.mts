@@ -55,16 +55,10 @@ await describe('Pool end() called again with a callback', async () => {
 await describe('Pool end() called again without a callback', async () => {
   const pool = await createPoolWithConnection();
 
-  let thrown: unknown = null;
   pool.end();
-  try {
-    pool.end();
-  } catch (err) {
-    thrown = err;
-  }
 
   it('should not throw', () => {
-    strict.equal(thrown, null);
+    strict.doesNotThrow(() => pool.end());
   });
 });
 

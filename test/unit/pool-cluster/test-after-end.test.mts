@@ -1,7 +1,7 @@
-import type { PoolCluster } from '../../../index.js';
-import { promisify } from 'node:util';
+import type { PoolCluster } from '../../../promise.js';
 import { describe, it, skip, strict } from 'poku';
-import { createPoolCluster, createServer } from '../../common.test.mjs';
+import { createPoolCluster } from '../../../promise.js';
+import { createServer } from '../../common.test.mjs';
 
 if (typeof Deno !== 'undefined') skip('Deno: process is not terminated');
 
@@ -15,29 +15,17 @@ const port: number = server._port;
 const createEndedCluster = async (): Promise<PoolCluster> => {
   const cluster = createPoolCluster();
   cluster.add('NODE', { port });
-  await new Promise<void>((resolve, reject) => {
-    cluster.getConnection('NODE', (err, connection) => {
-      if (err) return reject(err);
-      connection.release();
-      resolve();
-    });
-  });
-  await promisify(cluster.end).call(cluster);
+  (await cluster.getConnection('NODE')).release();
+  await cluster.end();
   return cluster;
 };
 
 await describe('pool cluster remove() after end()', async () => {
   const cluster = await createEndedCluster();
 
-  let thrown: unknown = null;
-  try {
-    cluster.remove('NODE');
-  } catch (err) {
-    thrown = err;
-  }
-
   it('should not throw', () => {
-    strict.equal(thrown, null);
+    // @ts-expect-error: TODO: implement typings
+    strict.doesNotThrow(() => cluster.remove('NODE'));
   });
 });
 
@@ -45,12 +33,10 @@ await describe('pool cluster getConnection() after end()', async () => {
   const cluster = await createEndedCluster();
   cluster.on('warn', () => {});
 
-  const error = await new Promise<NodeJS.ErrnoException | null>((resolve) => {
-    cluster.getConnection('NODE', (err) => resolve(err));
-  });
-
-  it('should pass the closed pool error to the callback', () => {
-    strict.equal(error?.message, 'Pool is closed.');
+  await it('should reject with the closed pool error', async () => {
+    await strict.rejects(cluster.getConnection('NODE'), {
+      message: 'Pool is closed.',
+    });
   });
 });
 
