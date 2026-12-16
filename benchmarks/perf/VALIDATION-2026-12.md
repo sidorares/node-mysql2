@@ -471,6 +471,55 @@ Bun.SQL's own profile spends about half its time in its JS wrapper, and 25% in t
 - An `EventEmitter` per command.
 - About 1.5 µs more user time per query than Bun.SQL in all.
 
+### C1s. Per-statement metadata reuse: confirmed, safe by default
+
+Branch `perfval/c1s` (from base); `perfval/stack3` is `stack2` plus this commit.
+
+**What it does:**
+
+- An execute keeps the column-definition packets of a statement's last result, as one copy of their bytes, on the prepared statement (`lib/commands/result_metadata.js`).
+- A later result reuses the definitions only for packets whose bytes are equal:
+  - When the packets sit inside one received buffer, one compare covers the whole block, headers included.
+  - Otherwise each payload is compared on its own; this is the path under compression, where sequence ids differ.
+  - The first mismatch falls back to parsing, and the kept copy is rebuilt.
+- Every result gets its own definitions through `ColumnDefinition.prototype.copy()`, so a change to one result's fields never reaches another.
+- The compiled row parser is reused only when the options half of the parser-cache key matches. `effectiveTypeCast` still runs, and `clearParserCache()` invalidates reused parsers through a generation counter.
+- A statement keeps nothing until it runs a second time.
+- A change in client encoding or MariaDB metadata mode, a different column count, or a later result set of a multi-result execute always parses afresh.
+
+**Correctness:**
+
+- A unit test covers block and payload comparison, a buffer too short for the block, and copies matching a fresh parse in keys, JSON, `inspect` and lazy names.
+- An integration test covers:
+  - reused definitions equal to fresh ones;
+  - per-result isolation;
+  - `rowsAsArray`, `dateStrings` and `typeCast` on the same statement;
+  - `clearParserCache()`;
+  - an added column;
+  - a same-length column rename, which takes the mid-block mismatch path.
+- It passes with compiled and static parsers, with compression and with pipelining.
+- Full suite on MySQL 8.3: 322 pass, 0 fail, 3 skip (base 320 plus the 2 new files). Lint and typecheck are clean.
+- Node 14 output is identical to base, and the reuse path runs there too.
+
+**Visible change:** a field's private `_buf` is now the kept metadata copy instead of the whole received chunk. Base's chunk could hold row bytes; the copy also stops a long-lived fields array from keeping the chunk alive.
+
+**Results:**
+
+- **Against base:** PK CPU −2.7% and ops +2.2% (the control copy moved 0.3%). list50 and wide100 are within noise.
+- **Many shapes:** 1, 20 and 200 query shapes are all within ±1% CPU of base, so C1's global-MRU regression is gone.
+- **In the stack, median of 3 rotated rounds, ops per second:**
+
+| PK, 64 callers       | stack2   | stack3   | change                | vs Bun.SQL (218k) |
+| -------------------- | -------- | -------- | --------------------- | ----------------- |
+| Node 26, depth 16    | 140.8k   | 148.2k   | +5.3%                 | 0.68              |
+| Node 24, depth 16    | 133.4k   | 145.6k   | +9.1%                 | 0.67              |
+| Bun 1.4.5, depth 16  | 171.8k   | 199.2k   | +16%                  | 0.91              |
+| Node 26/24, depth 32 | 132–133k | 133–134k | +0…1% (server-capped) |                   |
+
+- list50 and wide100 gain 0–2% in the stack.
+- CPU per PK query falls by 5% on Node 26, 9% on Node 24 and 13% on Bun.
+- On Node the safe version gets about half of the unsafe probe's gain: the copies and compares cost about 0.4 µs of the 1 µs. On Bun it gets most of it.
+
 ## Test suite
 
 `npx poku` (unit, integration and global suites) against MySQL 8.3 (`mysql:8.3`, :3313, root with an empty password), Node 26.13:
