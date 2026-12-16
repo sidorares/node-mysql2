@@ -392,6 +392,85 @@ The most efficient settings: base with `pipelining: 32`; stack2 with `pipelining
 - The combined branch halves the gap on small queries (PK from 0.21–0.29 of Bun.SQL to 0.60). It narrows least on scans (0.52), where row decoding dominates and Bun.SQL decodes natively.
 - Tail risk with the opt-ins: on Node 24 wide100 p99 reached 253 ms (base 58 ms), the slow-neighbour case A1 describes. On Node 26 and Bun wide100 p99 stayed at 27–35 ms.
 
+### Where the PK gap is
+
+Profiled and re-measured later, with 64 callers and a pool of 16, against the same host server.
+
+**The lead is consistent.** In six rotated rounds Bun.SQL won every one:
+
+| Client          | PK, 64 callers | PK, one caller |
+| --------------- | -------------- | -------------- |
+| Bun.SQL         | 223.6–226.1k   | 26.1–26.7k     |
+| stack2, Node 26 | 132.1–137.6k   | 21.7–22.1k     |
+| stack2, Node 24 | 136.2–139.0k   | 21.3–22.1k     |
+| stack2 on Bun   | 127.0–131.9k   | 23.3–24.1k     |
+
+Run-to-run spread was under 4%.
+
+**Kernel time is not the gap.** Per pooled query:
+
+| Client          | user    | kernel  |
+| --------------- | ------- | ------- |
+| Bun.SQL         | 2.33 µs | 2.19 µs |
+| stack2, Node 26 | 5.73 µs | 1.63 µs |
+| stack2 on Bun   | 5.22 µs | 2.41 µs |
+
+The whole difference is user-space work per query.
+
+**Correction to the bullets above.** Pooled PK at `pipelining: 32` with `poolMode: 'concentrate'` is not limited by client CPU alone:
+
+- Concentrate fills one connection to the depth before it opens the next, so 64 callers sit on 2 connections, and 2 server threads run their statements one after another.
+- A probe that removed about 7% of client CPU left the client 92% busy at the same 135k.
+
+**Depth 16 lifts that cap.** It spreads the 64 callers over 4 connections. The results below are the median of 3 rotated rounds, in ops per second:
+
+| Variant at depth 16                                                                           | Node 26 | Node 24 | Bun 1.4.5 | vs Bun.SQL (225k) |
+| --------------------------------------------------------------------------------------------- | ------- | ------- | --------- | ----------------- |
+| stack2 at depth 32 (the table above)                                                          | 136.0k  | 136.4k  | 129.4k    | 0.57–0.61         |
+| stack2                                                                                        | 142.9k  | 135.1k  | 178.3k    | 0.60–0.79         |
+| probe: per-statement metadata reuse, safe byte compare, plus cached SQL checks and no TZ read | 159.9k  | 159.0k  | 212.3k    | 0.71–0.94         |
+| probe: metadata reuse with no compare (upper bound)                                           | 175.0k  | 169.2k  | 218.5k    | 0.75–0.97         |
+
+**What the Node 26 profile at depth 32 attributes, per PK query (about 7.4 µs):**
+
+| Item                                                                                                                       | Cost          |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Column definitions: 8 `ColumnDefinition` objects per execute, `readField` plus `fieldsEOF`, including the parser-cache key | about 1.9 µs  |
+| Row decode                                                                                                                 | 0.9 µs        |
+| Two datetime columns                                                                                                       | 0.45 µs       |
+| Write path, mostly the `writev` syscall                                                                                    | 1.0 µs        |
+| Per-query fixed costs                                                                                                      | about 0.75 µs |
+
+The fixed costs break down as:
+
+- `process.env.TZ` read by `checkTimezone` once per result set: 0.29 µs. This read was added by D3/F2.
+- Pipelining safety regexes run on the SQL every query: 0.18 µs.
+- The statement LRU lookup: 0.15 µs.
+- `ConnectionConfig.queryOptions`: 0.13 µs.
+
+Bun.SQL's own profile spends about half its time in its JS wrapper, and 25% in the native `run`.
+
+**Removing metadata in a probe is worth less than the profile suggests:**
+
+- The probe compares each column packet with a stored copy and reuses the statement's parser when all match. It saves 0.6–1.0 µs at depth 16.
+- The no-compare upper bound saves 1.3–1.6 µs.
+- A `subarray` plus `equals` per column costs almost as much as the object it avoids. A real version should compare the whole metadata block once.
+
+**The probes are not shippable as they stand:**
+
+- They hand the same field objects to every result. That is C1's sharing problem, and per-result copies cost what C1 measured.
+- They skip the time-zone check, which D3/F2 need for correctness.
+- The gain that stands is a per-statement rather than global cache key: it avoids C1's many-shapes regression, but it still needs copies.
+
+**What is left at depth 16 with metadata gone:**
+
+- About 0.9 µs per query in uncorked `socket.write` calls, one per execute.
+- 0.45 µs in dates.
+- `performance.now` for `poolFastMs`.
+- `trace` wrapping.
+- An `EventEmitter` per command.
+- About 1.5 µs more user time per query than Bun.SQL in all.
+
 ## Test suite
 
 `npx poku` (unit, integration and global suites) against MySQL 8.3 (`mysql:8.3`, :3313, root with an empty password), Node 26.13:
