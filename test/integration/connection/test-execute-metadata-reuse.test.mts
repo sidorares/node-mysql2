@@ -129,7 +129,9 @@ await describe('Execute: column definitions reused across results', async () => 
   });
 
   await it('should pick up a renamed column with the same byte length', async () => {
-    await connection.query(`ALTER TABLE ${table} RENAME COLUMN note TO mark`);
+    await connection.query(
+      `ALTER TABLE ${table} CHANGE COLUMN note mark VARCHAR(10) DEFAULT 'n'`
+    );
     const [rows, fields] = await statement.execute([1]);
     strict.equal(fields[3].name, 'mark');
     strict.equal((rows as RowDataPacket[])[0].mark, 'n');
