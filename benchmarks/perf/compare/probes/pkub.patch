@@ -1,0 +1,95 @@
+diff --git a/lib/client_charset.js b/lib/client_charset.js
+--- a/lib/client_charset.js	2026-12-16 18:53:14
++++ b/lib/client_charset.js	2026-12-16 21:36:48
+@@ -17,7 +17,9 @@
+ 
+ const READ_CLIENT_CHARSET_SQL = 'SELECT @@character_set_client';
+ 
+-const mayChangeClientCharset = (sql) =>
++const mc = new Map();
++const mayChangeClientCharset = (sql) => { let r = mc.get(sql); if (r === undefined) { r = mayChangeClientCharset0(sql); if (typeof sql === "string") mc.set(sql, r); } return r; };
++const mayChangeClientCharset0 = (sql) =>
+   typeof sql === 'string' && CLIENT_CHARSET_CHANGE.test(sql);
+ 
+ const charsetNumberOf = (charsetName) =>
+diff --git a/lib/commands/execute.js b/lib/commands/execute.js
+--- a/lib/commands/execute.js	2026-12-16 18:53:14
++++ b/lib/commands/execute.js	2026-12-16 21:36:48
+@@ -118,11 +118,19 @@
+     // performance optimisation: if we already have this field parsed in statement header, use one from header
+     // const field = this.statement.columns.length == this._fieldCount ?
+     //  this.statement.columns[this._receivedFieldsCount] : new Packets.ColumnDefinition(packet);
+-    const field = new Packets.ColumnDefinition(
+-      packet,
+-      connection.clientEncoding,
+-      connection._mariadbExtendedMetadata
+-    );
++    const st = this.statement;
++    const i = this._receivedFieldsCount;
++    if (i === 0) this._metaHit = st._metaCols !== undefined && st._metaCols.length === this._fieldCount;
++
++    let field;
++    if (this._metaHit) {
++      field = st._metaCols[i];
++    } else {
++      this._metaHit = false;
++      field = new Packets.ColumnDefinition(packet, connection.clientEncoding, connection._mariadbExtendedMetadata);
++      if (i === 0) { st._metaCols = []; st._metaBytes = []; st._metaParser = null; }
++      st._metaCols[i] = field; st._metaBytes[i] = 1;
++    }
+     this._receivedFieldsCount++;
+     this._fields[this._resultIndex].push(field);
+     if (this._receivedFieldsCount === this._fieldCount) {
+@@ -141,9 +149,10 @@
+       return connection.protocolError('Expected EOF packet');
+     }
+     const fields = this._fields[this._resultIndex];
+-    this._rowParser = new (this.buildParserFromFields(fields, connection))(
+-      fields
+-    );
++    const st = this.statement;
++    let Parser = this._metaHit ? st._metaParser : null;
++    if (!Parser) { Parser = this.buildParserFromFields(fields, connection); st._metaParser = Parser; }
++    this._rowParser = new Parser(fields);
+     return Execute.prototype.row;
+   }
+ }
+diff --git a/lib/parsers/local_date.js b/lib/parsers/local_date.js
+--- a/lib/parsers/local_date.js	2026-12-16 18:53:14
++++ b/lib/parsers/local_date.js	2026-12-16 21:36:48
+@@ -35,6 +35,7 @@
+ // Node resets its own time zone cache when process.env.TZ is assigned;
+ // called once per result set so the offsets cached here follow suit
+ function checkTimezone() {
++  return;
+   const timezone = readTimezone();
+   if (timezone !== lastTimezone) {
+     lastTimezone = timezone;
+diff --git a/lib/pipelining.js b/lib/pipelining.js
+--- a/lib/pipelining.js	2026-12-16 18:53:14
++++ b/lib/pipelining.js	2026-12-16 21:36:48
+@@ -6,7 +6,12 @@
+   /^\s*(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH|VALUES|TABLE|SHOW|DESCRIBE|DESC|EXPLAIN)\b/i;
+ const NON_ASCII = /[\u0080-\uffff]/;
+ 
++const sn = new Map();
+ function isSessionNeutral(sql, multipleStatements) {
++  const k = sn.get(sql); if (k !== undefined && !multipleStatements) return k;
++  const r = isSessionNeutral0(sql, multipleStatements); if (!multipleStatements && typeof sql === "string") sn.set(sql, r); return r;
++}
++function isSessionNeutral0(sql, multipleStatements) {
+   return (
+     typeof sql === 'string' &&
+     SESSION_NEUTRAL_STATEMENT.test(sql) &&
+@@ -14,7 +19,11 @@
+   );
+ }
+ 
++const ci = new Map();
+ function isCharsetIndependent(sql) {
++  let r = ci.get(sql); if (r === undefined) { r = isCharsetIndependent0(sql); if (typeof sql === "string") ci.set(sql, r); } return r;
++}
++function isCharsetIndependent0(sql) {
+   return typeof sql === 'string' && !NON_ASCII.test(sql);
+ }
+ 

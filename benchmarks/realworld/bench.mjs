@@ -13,8 +13,11 @@ const MAX_IN_FLIGHT = 50_000;
 const DRIVER_OPTION_VALUES = {
   timezone: ['Z', 'local'],
   dateStrings: ['true', 'false'],
-  trace: ['true', 'false'],
+  trace: ['true', 'false', 'async'],
   pipelining: ['16', '32', '64', '128'],
+  poolPipelining: ['true', 'false'],
+  poolMode: ['spread', 'concentrate'],
+  poolFastMs: ['1', '2', '5', '10'],
   maxPreparedStatements: ['16', '128', '16000'],
 };
 
