@@ -310,11 +310,11 @@ describe('Integer hints: when the server type is adopted', () => {
     );
   });
 
-  it('binds an integer as an unsigned BIGINT where the server hints BIT', () => {
+  it('binds a BigInt as an unsigned BIGINT where the server hints BIT', () => {
     const bits = (value: unknown) =>
       toParameter(value, 'utf8', 'local', false, hint(Types.BIT, true));
 
-    for (const value of [5, 5n, true, 2n ** 64n - 1n]) {
+    for (const value of [0n, 5n, 2n ** 64n - 1n]) {
       strict.equal(bits(value).type, Types.LONGLONG);
       strict.equal(bits(value).unsigned, true);
     }
@@ -322,9 +322,10 @@ describe('Integer hints: when the server type is adopted', () => {
     strict.equal(bits(2n ** 64n - 1n).length, 8);
   });
 
-  it('keeps the inferred type for a BIT hint when the value is not an unsigned 64-bit integer', () => {
-    strict.equal(sent(-1, Types.BIT, true), Types.DOUBLE);
-    strict.equal(sent(1.5, Types.BIT, true), Types.DOUBLE);
+  it('keeps the inferred type for anything else where the server hints BIT', () => {
+    strict.equal(sent(5, Types.BIT, true), Types.DOUBLE);
+    strict.equal(sent(true, Types.BIT, true), Types.TINY);
+    strict.equal(sent(-1n, Types.BIT, true), Types.VAR_STRING);
     strict.equal(sent(2n ** 64n, Types.BIT, true), Types.VAR_STRING);
     strict.equal(sent('5', Types.BIT, true), Types.VAR_STRING);
     strict.equal(sent(Buffer.from([5]), Types.BIT, true), Types.BLOB);

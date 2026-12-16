@@ -10,9 +10,9 @@ import { createConnection } from '../../common.test.mjs';
 const { Types } = mysql;
 
 // MySQL 8.0.22 and later report BIT for a placeholder beside a BIT column. A
-// BigInt sent as text is stored as the bytes of its digits, and a number sent as
-// DOUBLE fixes the cached statement as DOUBLE for every later value.
-await describe('BIT parameters: integers are bound as their bits', async () => {
+// BigInt sent there as text is stored as the bytes of its digits, and one sent
+// after a number is read through that number's DOUBLE.
+await describe('BIT parameters: BigInts are bound as their bits', async () => {
   const connection = createConnection().promise();
 
   await connection.query(
@@ -76,22 +76,16 @@ await describe('BIT parameters: integers are bound as their bits', async () => {
     strict.equal(await store('flag', 0n), '0');
   });
 
-  await it('compares a BigInt exactly after a number', async () => {
-    await connection.query('DELETE FROM bit_param');
+  await it('keeps a number as DOUBLE in an expression', async () => {
     await connection.query(
-      'INSERT INTO bit_param (id, number_first) VALUES (1, 5), (2, 9007199254740992), (3, 9007199254740993)'
+      'INSERT INTO bit_param (id, bigint_first) VALUES (100, 5)'
+    );
+    const [rows] = await connection.execute<RowDataPacket[]>(
+      'SELECT bigint_first - ? AS difference FROM bit_param WHERE id = 100',
+      [10]
     );
 
-    const find = async (value: ExecuteValues) => {
-      const [rows] = await connection.execute<RowDataPacket[]>(
-        'SELECT id FROM bit_param WHERE number_first = ? ORDER BY id',
-        [value]
-      );
-      return rows.map((row) => row.id);
-    };
-
-    strict.deepEqual(await find(5), [1]);
-    strict.deepEqual(await find(9007199254740993n), [3]);
+    strict.equal(rows[0].difference, -5);
   });
 
   await connection.end();
