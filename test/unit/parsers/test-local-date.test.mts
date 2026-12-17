@@ -240,4 +240,49 @@ describe('localDate', () => {
       checkTimezone();
     }
   });
+
+  it('stays exact after the day and hour caches fill up and reset', () => {
+    const original = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    const honorsTimezoneChanges =
+      new Date(2024, 0, 1).getTimezoneOffset() === 300 &&
+      new Date(2024, 6, 1).getTimezoneOffset() === 240;
+    try {
+      if (!honorsTimezoneChanges) {
+        return;
+      }
+      checkTimezone();
+      _clear();
+      const mismatches: string[] = [];
+      const check = (parts: Parts): void => {
+        const found = mismatch(parts, 'after the caches fill');
+        if (found !== null && mismatches.length < 10) {
+          mismatches.push(found);
+        }
+      };
+      for (let round = 0; round < 2; round++) {
+        for (
+          let wall = Date.UTC(1900, 0, 1);
+          wall < Date.UTC(2100, 0, 1);
+          wall += 86400000
+        ) {
+          const day = partsOf(wall);
+          const transitionDay =
+            reference([day[0], day[1], day[2], 0, 0, 0, 0]) + 86400000 !==
+            reference([day[0], day[1], day[2] + 1, 0, 0, 0, 0]);
+          for (let hour = 0; hour < 24; hour += transitionDay ? 1 : 23) {
+            check([day[0], day[1], day[2], hour, 30, 0, 0]);
+          }
+        }
+      }
+      strict.deepEqual(mismatches, []);
+    } finally {
+      if (original === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = original;
+      }
+      checkTimezone();
+    }
+  });
 });
