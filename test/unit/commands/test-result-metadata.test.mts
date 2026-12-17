@@ -47,7 +47,7 @@ describe('ResultMetadata: definitions parsed from the kept bytes', () => {
     for (let i = 0; i < parts.length; ++i) {
       const fresh = parse(parts[i]);
       const kept = metadata.fields[i];
-      strict.deepEqual(Object.keys(kept), Object.keys(fresh));
+      strict.ok(Object.isFrozen(kept));
       strict.equal(publicState(kept), publicState(fresh));
       strict.deepEqual(lazyNames(kept), lazyNames(fresh));
       strict.equal(inspect(kept), inspect(fresh));
@@ -167,39 +167,40 @@ describe('ResultMetadata: connection state', () => {
   });
 });
 
-describe('ColumnDefinition: copy', () => {
+describe('ColumnDefinition: freeze', () => {
   const bytes = columnBytes('name', 2);
 
-  it('should be indistinguishable from a definition parsed from the same bytes', () => {
+  it('should freeze the definition itself', () => {
+    const field = parse(bytes);
+    strict.equal(field.freeze(), field);
+    strict.ok(Object.isFrozen(field));
+  });
+
+  it('should read like a definition parsed from the same bytes', () => {
     const fresh = parse(bytes);
-    const copy = parse(bytes).copy();
-    strict.ok(copy instanceof ColumnDefinition);
-    strict.equal(copy.constructor, ColumnDefinition);
-    strict.deepEqual(Object.keys(copy), Object.keys(fresh));
-    strict.equal(JSON.stringify(copy), JSON.stringify(fresh));
-    strict.deepEqual(lazyNames(copy), lazyNames(fresh));
-    strict.equal(inspect(copy), inspect(fresh));
+    const frozen = parse(bytes).freeze();
+    strict.ok(frozen instanceof ColumnDefinition);
+    strict.equal(publicState(frozen), publicState(fresh));
+    strict.deepEqual(lazyNames(frozen), lazyNames(fresh));
+    strict.equal(inspect(frozen), inspect(fresh));
   });
 
-  it('should not share changes with its source', () => {
-    const source = parse(bytes);
-    const copy = source.copy();
-    copy.name = 'changed';
-    copy.flags = 0;
-    strict.equal(source.name, 'name');
-    strict.equal(source.flags, 32896);
-    strict.equal(source.copy().name, 'name');
+  it('should refuse changes', () => {
+    const { encoding } = parse(bytes);
+    const frozen = parse(bytes).freeze();
+    strict.equal(Reflect.set(frozen, 'name', 'changed'), false);
+    strict.equal(Reflect.set(frozen, 'flags', 0), false);
+    strict.throws(() => {
+      Object.assign(frozen, { encoding: 'binary' });
+    }, TypeError);
+    strict.equal(frozen.name, 'name');
+    strict.equal(frozen.flags, 32896);
+    strict.equal(frozen.encoding, encoding);
   });
 
-  it('should carry extended metadata only when the source has it', () => {
-    const plain = parse(bytes).copy();
-    strict.equal(Object.hasOwn(plain, 'extendedTypeName'), false);
-    strict.equal(Object.hasOwn(plain, 'extendedFormat'), false);
-
+  it('should keep extended metadata', () => {
     const tagged = parse(bytes);
     tagged.extendedTypeName = 'uuid';
-    const copy = tagged.copy();
-    strict.equal(copy.extendedTypeName, 'uuid');
-    strict.equal(Object.hasOwn(copy, 'extendedFormat'), false);
+    strict.equal(tagged.freeze().extendedTypeName, 'uuid');
   });
 });

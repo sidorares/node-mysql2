@@ -8,7 +8,7 @@ const table = 'execute_metadata_reuse';
 const sql = `SELECT * FROM ${table} WHERE id = ?`;
 
 const describeField = (field: FieldPacket) => ({
-  keys: Object.keys(field),
+  keys: Object.keys(field).filter((key) => !key.startsWith('_')),
   public: JSON.stringify(
     Object.entries(field).filter(([key]) => !key.startsWith('_'))
   ),
@@ -49,7 +49,8 @@ await describe('Execute: column definitions reused across results', async () => 
     strict.ok(kept);
     strict.equal(kept.fields.length, 3);
     for (let i = 0; i < thirdFields.length; ++i) {
-      strict.notEqual(thirdFields[i], kept.fields[i]);
+      strict.equal(thirdFields[i], kept.fields[i]);
+      strict.ok(Object.isFrozen(thirdFields[i]));
     }
   });
 
@@ -66,12 +67,20 @@ await describe('Execute: column definitions reused across results', async () => 
     strict.ok(row.created instanceof Date);
   });
 
-  await it('should give every result definitions of its own', async () => {
-    secondFields[1].name = 'changed';
-    secondFields[1].flags = -1;
+  await it('should share frozen definitions between reused results', async () => {
+    const [, laterFields] = await statement.execute([1]);
+    strict.notEqual(laterFields, thirdFields);
+    for (let i = 0; i < laterFields.length; ++i) {
+      strict.equal(laterFields[i], thirdFields[i]);
+    }
+    strict.equal(Reflect.set(laterFields[1], 'encoding', 'latin1'), false);
+    strict.equal(laterFields[1].encoding, firstFields[1].encoding);
+  });
+
+  await it('should not let a change to an unshared definition reach later results', async () => {
+    strict.equal(Reflect.set(secondFields[1], 'name', 'changed'), true);
     const [, laterFields] = await statement.execute([1]);
     strict.equal(laterFields[1].name, 'label');
-    strict.equal(laterFields[1].flags, firstFields[1].flags);
     strict.equal(thirdFields[1].name, 'label');
   });
 
