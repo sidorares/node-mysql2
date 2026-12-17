@@ -153,6 +153,24 @@ describe('Binlog format description event from servers without checksums', () =>
     strict.equal(query.query, 'SELECT 1');
   });
 
+  it('should read every byte after the header length as post-header lengths when the server version does not parse', () => {
+    const [fde] = readEvents('CRC32', [
+      formatDescriptionEvent('unknown', Buffer.alloc(0)),
+    ]);
+
+    strict.equal(fde.checksumAlgorithm, 0);
+    strict.deepEqual(fde.eventsLength, postHeaderLengths);
+  });
+
+  it('should read a version without a patch number as patch 0, so 5.6 predates checksums', () => {
+    const [fde] = readEvents('CRC32', [
+      formatDescriptionEvent('5.6-log', Buffer.alloc(0)),
+    ]);
+
+    strict.equal(fde.checksumAlgorithm, 0);
+    strict.deepEqual(fde.eventsLength, postHeaderLengths);
+  });
+
   it('should read the checksum algorithm of MariaDB 5.5, which writes checksums since 5.3', () => {
     const [fde, query] = readEvents('NONE', [
       formatDescriptionEvent(
