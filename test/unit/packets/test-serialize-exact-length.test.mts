@@ -203,7 +203,7 @@ describe('a writer that drifts from its declared length throws', () => {
         () =>
           new Execute(
             1,
-            [1.5],
+            [1.5, Buffer.from('x')],
             UTF8MB4_CHARSET,
             'local',
             undefined,
@@ -213,6 +213,35 @@ describe('a writer that drifts from its declared length throws', () => {
       );
     } finally {
       Packet.prototype.writeDouble = originalWriteDouble;
+    }
+  });
+
+  it('COM_STMT_EXECUTE with plain parameters encoded in one pass', () => {
+    const originalWriteLengthCodedNumber =
+      Packet.prototype.writeLengthCodedNumber;
+    Packet.prototype.writeLengthCodedNumber = function (
+      this: typeof Packet.prototype,
+      n: number
+    ) {
+      const result = originalWriteLengthCodedNumber.call(this, n);
+      this.offset -= 1;
+      return result;
+    };
+    try {
+      strict.throws(
+        () =>
+          new Execute(
+            1,
+            ['abc'],
+            UTF8MB4_CHARSET,
+            'local',
+            undefined,
+            0
+          ).toPacket(),
+        /Internal error: COM_STMT_EXECUTE serialized/
+      );
+    } finally {
+      Packet.prototype.writeLengthCodedNumber = originalWriteLengthCodedNumber;
     }
   });
 
