@@ -157,6 +157,45 @@ describe('localDate', () => {
     strict.deepEqual(mismatches, []);
   });
 
+  it('matches the Date constructor for values that stay on one day or leave it', () => {
+    _clear();
+    const days: [number, number, number][] = [
+      [2024, 3, 10],
+      [2024, 3, 31],
+      [2024, 11, 3],
+      [2024, 10, 27],
+      [2024, 6, 15],
+    ];
+    const times: [number, number, number, number][] = [
+      [0, 0, 0, 0],
+      [23, 59, 59, 999],
+      [1, 59, 59, 999],
+      [2, 30, 0, 0],
+      [3, 0, 0, 1],
+      [12, 0, 0, 0],
+      [24, 0, 0, 0],
+      [25, 30, 0, 0],
+      [99, 99, 99, 999],
+      [0, 0, 0, -1],
+      [1, 30, 0, 0],
+    ];
+    const mismatches: string[] = [];
+    for (const [year, month, day] of days) {
+      for (const order of [times, times.slice().reverse()]) {
+        for (const [hours, minutes, seconds, milliseconds] of order) {
+          const found = mismatch(
+            [year, month, day, hours, minutes, seconds, milliseconds],
+            'same day'
+          );
+          if (found !== null) {
+            mismatches.push(found);
+          }
+        }
+      }
+    }
+    strict.deepEqual(mismatches, []);
+  });
+
   it('follows process.env.TZ changes and holds across DST in other zones', () => {
     const original = process.env.TZ;
     const honorsTimezoneChanges = (() => {
@@ -177,6 +216,8 @@ describe('localDate', () => {
         'Pacific/Chatham',
         'Africa/Casablanca',
         'America/Santiago',
+        'America/Havana',
+        'Asia/Beirut',
       ]) {
         process.env.TZ = zone;
         checkTimezone();
