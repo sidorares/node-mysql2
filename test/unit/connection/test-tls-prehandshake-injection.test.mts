@@ -133,7 +133,7 @@ await describe('a forged result injected before the TLS handshake', async () => 
     port,
     user: 'u',
     password: 'p',
-    ssl: { ca, rejectUnauthorized: true },
+    ssl: { ca, rejectUnauthorized: true, verifyIdentity: false },
     connectTimeout: 3000,
   });
 
@@ -235,7 +235,7 @@ await describe('a partial packet injected before the TLS handshake', async () =>
     port,
     user: 'u',
     password: 'p',
-    ssl: { ca, rejectUnauthorized: true },
+    ssl: { ca, rejectUnauthorized: true, verifyIdentity: false },
     connectTimeout: 3000,
   });
 
@@ -268,7 +268,7 @@ await describe('a genuine TLS handshake', async () => {
     port,
     user: 'u',
     password: 'p',
-    ssl: { ca, rejectUnauthorized: true },
+    ssl: { ca, rejectUnauthorized: true, verifyIdentity: false },
     connectTimeout: 3000,
   });
 
