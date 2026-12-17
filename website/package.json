@@ -39,7 +39,7 @@
     "@types/node": "^26.6.12",
     "packages-update": "^2.0.0",
     "poku": "^4.5.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   },
