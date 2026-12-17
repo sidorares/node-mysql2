@@ -67,6 +67,8 @@ describe('Binlog stream strings', () => {
       version,
       Buffer.alloc(4),
       Buffer.from([19]),
+      // checksum algorithm OFF and the room for its checksum
+      Buffer.from([0, 0, 0, 0, 0]),
     ]);
     const event = readEvent(eventPacket(15, body));
 
