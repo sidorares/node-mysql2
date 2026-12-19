@@ -66,6 +66,15 @@ export interface QueryOptions {
   timeout?: number;
 
   /**
+   * Aborts the query when the signal fires. The callback or promise gets an error named `AbortError` (code
+   * `ABORT_ERR`) at once, with the signal's reason as its `cause`. If the query had not been sent yet, it never
+   * is (`err.sent === false`). If it had, the server still runs it to the end (`err.sent === true`): the
+   * connection reads and discards the rest of the reply, and only then takes its next command or goes back to
+   * the pool.
+   */
+  signal?: AbortSignal;
+
+  /**
    * Either a boolean or string. If true, tables will be nested objects. If string (e.g. '_'), tables will be
    * nested as tableName_fieldName
    */
@@ -189,6 +198,12 @@ export interface QueryError extends NodeJS.ErrnoException {
    * (e.g. 'PROTOCOL_CONNECTION_LOST').
    */
   code: string;
+
+  /**
+   * Set on an `AbortError`: `false` when the statement never reached the server, `true` when it did and may have
+   * run, partly or fully.
+   */
+  sent?: boolean;
 
   /**
    * The sql state marker
