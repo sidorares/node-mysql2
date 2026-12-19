@@ -12,7 +12,12 @@ import TabItem from '@theme/TabItem';
 const mysql = require('mysql2');
 const through2 = require('through2');
 
-const binlogStream = mysql.createBinlogStream({
+const connection = mysql.createConnection({
+  host: 'localhost',
+  user: 'root',
+});
+
+const binlogStream = connection.createBinlogStream({
   serverId: 123, // slave ID, first field in "show slave hosts" sql response
   // you can also specify slave host, username, password and port
   masterId: 0,
