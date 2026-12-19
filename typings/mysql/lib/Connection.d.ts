@@ -91,8 +91,8 @@ export interface SslOptions {
   maxVersion?: string;
 
   /**
-   * You can verify the server name identity presented on the server certificate when connecting to a MySQL server.
-   * You should enable this but it is disabled by default right now for backwards compatibility.
+   * Verify that the server certificate was issued for the `host` the client connects to, the same check as MySQL's `--ssl-mode=VERIFY_IDENTITY` (default: `true`).
+   * Set it to `false` only to accept any certificate that chains to a trusted CA, whatever host it was issued for.
    */
   verifyIdentity?: boolean;
 }
