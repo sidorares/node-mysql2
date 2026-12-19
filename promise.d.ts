@@ -90,7 +90,11 @@ export declare class PoolConnection extends Connection {
 }
 
 export interface Pool extends Connection {
-  getConnection(): Promise<PoolConnection>;
+  /**
+   * With `signal`, an abort while waiting for a free connection takes the request off the pool's queue and
+   * rejects with an `AbortError`. A connection that becomes ready for it afterwards goes back to the pool.
+   */
+  getConnection(options?: { signal?: AbortSignal }): Promise<PoolConnection>;
 
   releaseConnection(connection: PoolConnection): void;
 

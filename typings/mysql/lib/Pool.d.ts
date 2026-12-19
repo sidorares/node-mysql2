@@ -54,6 +54,18 @@ declare class Pool extends QueryableBase(ExecutableBase(EventEmitter)) {
     ) => any
   ): void;
 
+  /**
+   * With `signal`, an abort while waiting for a free connection takes the request off the pool's queue and calls
+   * back with an `AbortError`. A connection that becomes ready for it afterwards goes back to the pool.
+   */
+  getConnection(
+    options: { signal?: AbortSignal },
+    callback: (
+      err: NodeJS.ErrnoException | null,
+      connection: PoolConnection
+    ) => any
+  ): void;
+
   releaseConnection(connection: PoolConnection | PromisePoolConnection): void;
 
   end(
