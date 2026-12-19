@@ -4,6 +4,8 @@
 [node-version-url]: https://nodejs.org/en/download
 [downloads-image]: https://img.shields.io/npm/dm/mysql2.svg
 [downloads-url]: https://npmjs.com/package/mysql2
+[socket-image]: https://badge.socket.dev/npm/package/mysql2
+[socket-url]: https://socket.dev/npm/package/mysql2
 [license-url]: https://github.com/sidorares/node-mysql2/blob/master/License
 [license-image]: https://img.shields.io/npm/l/mysql2.svg?maxAge=2592000
 [node-mysql]: https://github.com/mysqljs/mysql
@@ -40,6 +42,7 @@
 
 [![NPM Version][npm-image]][npm-url]
 [![NPM Downloads][downloads-image]][downloads-url]
+[![Socket Badge][socket-image]][socket-url]
 [![Node.js Version][node-version-image]][node-version-url]
 [![GitHub Workflow Status (with event)][ci-image]][ci-url]
 [![Codecov][coverage]][coverage-url]
