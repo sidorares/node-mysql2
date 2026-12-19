@@ -188,3 +188,49 @@ describe('ConnectionConfig: maxPreparedStatements', () => {
     );
   });
 });
+
+describe('ConnectionConfig: explicit options vs uri', () => {
+  const uri =
+    'mysql://user:pass@localhost:3306/app?multipleStatements=true&supportBigNumbers=true&connectTimeout=5000';
+
+  it('keeps an explicit false instead of the uri value', () => {
+    const config = new ConnectionConfig({
+      uri,
+      multipleStatements: false,
+      supportBigNumbers: false,
+    });
+
+    strict.strictEqual(config.multipleStatements, false);
+    strict.strictEqual(config.supportBigNumbers, false);
+    strict.strictEqual(
+      config.clientFlags & ClientConstants.MULTI_STATEMENTS,
+      0
+    );
+  });
+
+  it('keeps an explicit 0 instead of the uri value', () => {
+    const config = new ConnectionConfig({ uri, connectTimeout: 0 });
+
+    strict.strictEqual(config.connectTimeout, 0);
+  });
+
+  it('keeps an explicit empty string instead of the uri value', () => {
+    const config = new ConnectionConfig({ uri, database: '' });
+
+    strict.strictEqual(config.database, '');
+  });
+
+  it('fills absent and explicitly undefined options from the uri', () => {
+    const absent = new ConnectionConfig({ uri });
+    const explicitUndefined = new ConnectionConfig({
+      uri,
+      multipleStatements: undefined,
+      connectTimeout: undefined,
+    });
+
+    strict.strictEqual(absent.multipleStatements, true);
+    strict.strictEqual(absent.connectTimeout, 5000);
+    strict.strictEqual(explicitUndefined.multipleStatements, true);
+    strict.strictEqual(explicitUndefined.connectTimeout, 5000);
+  });
+});
