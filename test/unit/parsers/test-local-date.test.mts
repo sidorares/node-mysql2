@@ -157,6 +157,45 @@ describe('localDate', () => {
     strict.deepEqual(mismatches, []);
   });
 
+  it('matches the Date constructor for values that stay on one day or leave it', () => {
+    _clear();
+    const days: [number, number, number][] = [
+      [2024, 3, 10],
+      [2024, 3, 31],
+      [2024, 11, 3],
+      [2024, 10, 27],
+      [2024, 6, 15],
+    ];
+    const times: [number, number, number, number][] = [
+      [0, 0, 0, 0],
+      [23, 59, 59, 999],
+      [1, 59, 59, 999],
+      [2, 30, 0, 0],
+      [3, 0, 0, 1],
+      [12, 0, 0, 0],
+      [24, 0, 0, 0],
+      [25, 30, 0, 0],
+      [99, 99, 99, 999],
+      [0, 0, 0, -1],
+      [1, 30, 0, 0],
+    ];
+    const mismatches: string[] = [];
+    for (const [year, month, day] of days) {
+      for (const order of [times, times.slice().reverse()]) {
+        for (const [hours, minutes, seconds, milliseconds] of order) {
+          const found = mismatch(
+            [year, month, day, hours, minutes, seconds, milliseconds],
+            'same day'
+          );
+          if (found !== null) {
+            mismatches.push(found);
+          }
+        }
+      }
+    }
+    strict.deepEqual(mismatches, []);
+  });
+
   it('follows process.env.TZ changes and holds across DST in other zones', () => {
     const original = process.env.TZ;
     const honorsTimezoneChanges = (() => {
@@ -177,6 +216,8 @@ describe('localDate', () => {
         'Pacific/Chatham',
         'Africa/Casablanca',
         'America/Santiago',
+        'America/Havana',
+        'Asia/Beirut',
       ]) {
         process.env.TZ = zone;
         checkTimezone();
@@ -190,6 +231,51 @@ describe('localDate', () => {
       const tokyo = localDate(2024, 6, 15, 12, 0, 0, 0).getTime();
       strict.notEqual(newYork, tokyo);
       strict.equal(tokyo, new Date(2024, 5, 15, 12, 0, 0, 0).getTime());
+    } finally {
+      if (original === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = original;
+      }
+      checkTimezone();
+    }
+  });
+
+  it('stays exact after the day and hour caches fill up and reset', () => {
+    const original = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    const honorsTimezoneChanges =
+      new Date(2024, 0, 1).getTimezoneOffset() === 300 &&
+      new Date(2024, 6, 1).getTimezoneOffset() === 240;
+    try {
+      if (!honorsTimezoneChanges) {
+        return;
+      }
+      checkTimezone();
+      _clear();
+      const mismatches: string[] = [];
+      const check = (parts: Parts): void => {
+        const found = mismatch(parts, 'after the caches fill');
+        if (found !== null && mismatches.length < 10) {
+          mismatches.push(found);
+        }
+      };
+      for (let round = 0; round < 2; round++) {
+        for (
+          let wall = Date.UTC(1900, 0, 1);
+          wall < Date.UTC(2100, 0, 1);
+          wall += 86400000
+        ) {
+          const day = partsOf(wall);
+          const transitionDay =
+            reference([day[0], day[1], day[2], 0, 0, 0, 0]) + 86400000 !==
+            reference([day[0], day[1], day[2] + 1, 0, 0, 0, 0]);
+          for (let hour = 0; hour < 24; hour += transitionDay ? 1 : 23) {
+            check([day[0], day[1], day[2], hour, 30, 0, 0]);
+          }
+        }
+      }
+      strict.deepEqual(mismatches, []);
     } finally {
       if (original === undefined) {
         delete process.env.TZ;
