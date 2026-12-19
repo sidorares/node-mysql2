@@ -264,14 +264,14 @@ cluster.on('online', (nodeId) => console.log(`${nodeId} is back`));
 cluster.on('remove', (nodeId) => console.log(`${nodeId} was removed`));
 ```
 
-- **What counts as an error:** a failed `getConnection()` on that node's pool, for example a connection error, a `connectTimeout`, or `No connections available.`. Query errors do not count. Each successful `getConnection()` on the node lowers its count by one, so the errors do not need to be consecutive.
+- **What counts as an error:** a failed `getConnection()` on that node's pool, for example a connection error or a `connectTimeout`. Query errors do not count, and neither does a full pool (`POOL_CONNLIMIT` or `POOL_ENQUEUELIMIT`). Each successful `getConnection()` on the node lowers its count by one, so the errors do not need to be consecutive.
 - **When the count reaches `removeNodeErrorCount`** (default `5`, and `0` also means `5`):
   - With `restoreNodeTimeout` above `0`, the node goes offline for that many milliseconds and the cluster emits `'offline'` with the node id. Once the time has passed, the node is picked again; no event fires at that moment. Its next successful connection emits `'online'`. Going offline does not reset the count, so a single failure after it comes back takes it offline again.
   - With `restoreNodeTimeout: 0` (the default), the node is removed for good: its pool is ended and the cluster emits `'remove'`. Only `cluster.add()` brings it back.
 
 What the caller sees:
 
-- With `canRetry` (default `true`), each failed attempt emits `'warn'` with the error, and `getConnection()` tries again on a matching node that is still online, possibly the same one. With `canRetry: false`, each failure goes straight to the caller.
+- With `canRetry` (default `true`), each failed attempt emits `'warn'` with the error, and `getConnection()` tries again on a matching node that is still online, possibly the same one. A node whose pool is full is not tried again in the same call, so the caller gets `POOL_CONNLIMIT` or `POOL_ENQUEUELIMIT` once every matching node is full. With `canRetry: false`, each failure goes straight to the caller.
 - When no matching node is left online, the caller gets the last connection error. Later calls fail at once with `code: 'POOL_NONEONLINE'` (`Pool does Not have online node.`) while nodes are offline, or `code: 'POOL_NOEXIST'` (`Pool does Not exist.`) once they are all removed.
 - Every attempt against a node that does not answer waits a full `connectTimeout`. With the `ORDER` selector, one `getConnection()` can wait `removeNodeErrorCount` × `connectTimeout` before it reaches the next node. Lower `connectTimeout` in the node config for faster failover.
 
