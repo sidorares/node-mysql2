@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.27.1](https://github.com/sidorares/node-mysql2/compare/v3.27.0...v3.27.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* bind a BigInt for a BIT placeholder as an integer ([#4798](https://github.com/sidorares/node-mysql2/issues/4798)) ([0dcb752](https://github.com/sidorares/node-mysql2/commit/0dcb752ac1f8630af9d42eb28c45bff6241c07c1))
+* **binlog:** pass an explicit encoding to every binlog string read and write ([#4800](https://github.com/sidorares/node-mysql2/issues/4800)) ([b494633](https://github.com/sidorares/node-mysql2/commit/b494633e6efc65273756929bf731f92eb3f106df))
+* **binlog:** read query event status variables and XID events by their wire layout ([#4799](https://github.com/sidorares/node-mysql2/issues/4799)) ([4cd86ea](https://github.com/sidorares/node-mysql2/commit/4cd86ea18823fe8b7443de1ccc644aa7cbf98dea))
+* **binlog:** stream binlogs written with binlog_checksum=CRC32 ([#4809](https://github.com/sidorares/node-mysql2/issues/4809)) ([30fe9ea](https://github.com/sidorares/node-mysql2/commit/30fe9eab70f2e2b17aaf13e90a1ce52fda8f336d))
+
 ## [3.27.0](https://github.com/sidorares/node-mysql2/compare/v3.26.7...v3.27.0) (2026-12-15)
 
 
