@@ -83,7 +83,7 @@
     "poku": "^4.5.0",
     "portfinder": "^1.0.38",
     "prettier": "^3.10.1",
-    "rollup": "^4.68.4",
+    "rollup": "^5.0.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
