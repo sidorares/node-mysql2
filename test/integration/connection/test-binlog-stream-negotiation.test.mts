@@ -14,8 +14,9 @@ type BinlogEvent = {
   [field: string]: unknown;
 };
 
-type ChecksumReply =
-  { checksum: string } | { error: { code: number; message: string } };
+type ServerError = { code: number; message: string };
+
+type ChecksumReply = { checksum: string } | { error: ServerError };
 
 const CRC32 = Buffer.from([0xde, 0xad, 0xbe, 0xef]);
 const LOG_EVENT_ARTIFICIAL_F = 0x20;
@@ -89,10 +90,16 @@ const replyToCommand = (conn: Connection, write: () => void) => {
   conn.sequenceId = 0;
 };
 
-const streamFromMockServer = async (reply: ChecksumReply, events: Packet[]) => {
+const streamFromMockServer = async (
+  reply: ChecksumReply,
+  events: Packet[],
+  refusals: Record<number, ServerError> = {}
+) => {
   const queries: string[] = [];
   const commands: number[] = [];
   const received: BinlogEvent[] = [];
+  const connectionErrors: Error[] = [];
+  let socketClosed: Promise<void> | undefined;
   let connection: Connection | undefined;
 
   const server = await new Promise<ReturnType<typeof createServer>>(
@@ -123,6 +130,11 @@ const streamFromMockServer = async (reply: ChecksumReply, events: Packet[]) => {
               if (knownCommand) return;
               commands.push(commandCode);
               replyToCommand(conn, () => {
+                if (refusals[commandCode]) {
+                  conn.writeError(refusals[commandCode]);
+                  if (commandCode === CommandCode.BINLOG_DUMP) conn.end();
+                  return;
+                }
                 if (commandCode === CommandCode.REGISTER_SLAVE) {
                   conn.writeOk();
                   return;
@@ -146,7 +158,13 @@ const streamFromMockServer = async (reply: ChecksumReply, events: Packet[]) => {
         // @ts-expect-error: TODO: implement typings
         ssl: false,
       });
-      connection.once('error', resolve);
+      // @ts-expect-error: internal access
+      const { stream: socket } = connection;
+      socketClosed = new Promise((closed) => socket.once('close', closed));
+      connection.on('error', (err: Error) => {
+        connectionErrors.push(err);
+        resolve(err);
+      });
       // @ts-expect-error: TODO: implement typings
       const stream = connection.createBinlogStream({
         serverId: 7,
@@ -160,11 +178,20 @@ const streamFromMockServer = async (reply: ChecksumReply, events: Packet[]) => {
     }
   );
 
+  const state = connection?.state;
+  if (refusals[CommandCode.BINLOG_DUMP]) await socketClosed;
   connection?.destroy();
   // @ts-expect-error: TODO: implement typings
   server.close();
 
-  return { queries, commands, events: received, error };
+  return {
+    queries,
+    commands,
+    events: received,
+    error,
+    connectionErrors,
+    state,
+  };
 };
 
 await describe('Binlog stream declaring CRC32 to the server', async () => {
@@ -267,5 +294,41 @@ await describe('Binlog stream when the checksum cannot be read', async () => {
   it('should neither register nor dump', () => {
     strict.equal(result.queries.length, 1);
     strict.deepEqual(result.commands, []);
+  });
+});
+
+await describe('Binlog stream when the server refuses to register the replica', async () => {
+  const result = await streamFromMockServer({ checksum: 'NONE' }, [], {
+    [CommandCode.REGISTER_SLAVE]: {
+      code: 1045,
+      message: "Access denied for user 'app'@'localhost' (using password: YES)",
+    },
+  });
+
+  it('should end the stream with the server error and leave none to the connection', () => {
+    strict.equal(result.error?.errno, 1045);
+    strict.deepEqual(result.connectionErrors, []);
+  });
+
+  it('should not dump', () => {
+    strict.deepEqual(result.commands, [CommandCode.REGISTER_SLAVE]);
+  });
+
+  it('should close the connection', () => {
+    strict.equal(result.state, 'disconnected');
+  });
+});
+
+await describe('Binlog stream when the server refuses to dump', async () => {
+  const result = await streamFromMockServer({ checksum: 'NONE' }, [], {
+    [CommandCode.BINLOG_DUMP]: {
+      code: 1236,
+      message: 'Could not find first log file name in binary log index file',
+    },
+  });
+
+  it('should end the stream with the server error and leave none to the connection', () => {
+    strict.equal(result.error?.errno, 1236);
+    strict.deepEqual(result.connectionErrors, []);
   });
 });
