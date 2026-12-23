@@ -31,6 +31,26 @@ describe('parseDate: a DATE value of unexpected length', () => {
   });
 });
 
+describe('parseDate: a zero DATE value', () => {
+  for (const timezone of [undefined, 'local', 'Z', '+05:30', '-08:00']) {
+    it(`returns an invalid date and moves past the value (${timezone})`, () => {
+      const packet = packetOf('0000-00-00', 'next');
+      const date = packet.parseDate(timezone);
+
+      strict.ok(date instanceof Date && Number.isNaN(date.getTime()));
+      strict.strictEqual(packet.readLengthCodedString('utf8'), 'next');
+    });
+  }
+
+  it('returns a fresh Date instance each time', () => {
+    const first = packetOf('0000-00-00').parseDate('local');
+    first?.setFullYear(1999);
+    const second = packetOf('0000-00-00').parseDate('local');
+
+    strict.ok(second instanceof Date && Number.isNaN(second.getTime()));
+  });
+});
+
 const field = (name: string, columnType: number) => ({
   table: 't',
   name,
