@@ -63,5 +63,18 @@ await describe(async () => {
     );
   });
 
+  await it('A NULL vector is null with query and execute', async () => {
+    await connection.query(
+      'CREATE TEMPORARY TABLE vector_null_test (test VECTOR(4), next INT)'
+    );
+    await connection.query('INSERT INTO vector_null_test VALUES (NULL, 1)');
+    const nullSql = 'SELECT test, next FROM vector_null_test';
+    const [textRows] = await connection.query<RowDataPacket[]>(nullSql);
+    const [binaryRows] = await connection.execute<RowDataPacket[]>(nullSql);
+
+    strict.deepEqual(textRows, [{ test: null, next: 1 }]);
+    strict.deepEqual(binaryRows, [{ test: null, next: 1 }]);
+  });
+
   await connection.end();
 });
