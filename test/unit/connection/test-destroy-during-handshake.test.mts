@@ -1,5 +1,6 @@
 import type { AddressInfo, Socket } from 'node:net';
 import type { Connection } from '../../../index.js';
+import { EventEmitter } from 'node:events';
 import net from 'node:net';
 import process from 'node:process';
 import { describe, it, strict } from 'poku';
@@ -92,6 +93,15 @@ await describe('destroy() while the server stays silent', async () => {
 
   it('should not wait for the server to close the socket', () => {
     strict.equal(destroyed, true);
+  });
+});
+
+await describe('destroy() with a custom stream that only implements end()', async () => {
+  const stream = Object.assign(new EventEmitter(), { end: () => {} });
+  const connection = mysql.createConnection({ stream });
+
+  it('should not throw', () => {
+    strict.doesNotThrow(() => connection.destroy());
   });
 });
 
