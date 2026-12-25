@@ -48,6 +48,26 @@ The minimum compatibility date is `2025-02-24`, for example:
 
 :::
 
+### Nitro
+
+If Nitro reports `buffer.hasOwnProperty is not a function` while bundling `mysql2/promise`, alias `safer-buffer` to Node.js's `buffer` module in your Nitro configuration:
+
+```ts title="nitro.config.ts"
+export default defineNitroConfig({
+  cloudflare: {
+    nodeCompat: true,
+    deployConfig: true,
+  },
+  unenv: {
+    alias: {
+      'safer-buffer': 'node:buffer',
+    },
+  },
+});
+```
+
+This complements the Wrangler configuration above and still requires `disableEval: true` in the connection options.
+
 ### MySQL2 connection
 
 **MySQL2** uses a code generation-based parser for performance by default, but since **Cloudflare Workers** don't offer support for evaluations, you can disable it by using the `disableEval` option:
