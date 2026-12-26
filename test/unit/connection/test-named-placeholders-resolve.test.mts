@@ -133,3 +133,64 @@ describe('_resolveNamedPlaceholders scanning', () => {
     strict.throws(() => conn._resolveNamedPlaceholders(options), TypeError);
   });
 });
+
+describe('_resolveNamedPlaceholders single value', () => {
+  const sql = 'SELECT ? AS result';
+
+  it('should format a value that cannot hold names as without namedPlaceholders', () => {
+    const named = createMockConnection(true);
+    const unnamed = createMockConnection(false);
+
+    for (const value of [
+      'abc',
+      '',
+      5,
+      0,
+      10n,
+      true,
+      false,
+      new Date(0),
+      Buffer.from('abc'),
+      new Uint8Array([1, 2]),
+    ]) {
+      strict.equal(named.format(sql, value), unnamed.format(sql, value));
+    }
+
+    strict.equal(named.format(sql, 'abc'), "SELECT 'abc' AS result");
+  });
+
+  it('should send the whole value with query', () => {
+    const conn = createMockConnection(true);
+
+    strict.equal(conn.query(sql, 'abc').sql, "SELECT 'abc' AS result");
+  });
+
+  it('should reject the value with execute instead of binding a part of it', () => {
+    const conn = createMockConnection(true);
+
+    strict.throws(() => conn.execute(sql, 'abc'), {
+      name: 'TypeError',
+      message: /^Bind parameters must be array/,
+    });
+    strict.throws(() => conn.execute(sql, Buffer.from('abc')), {
+      name: 'TypeError',
+      message: /^Bind parameters must be array/,
+    });
+  });
+
+  it('should still read a lone object as the named values', () => {
+    const conn = createMockConnection(true);
+
+    strict.equal(
+      conn.format('SELECT :a AS a, ? AS b', { a: 1, 0: 2 }),
+      'SELECT 1 AS a, 2 AS b'
+    );
+  });
+
+  it('should still reject missing values', () => {
+    const conn = createMockConnection(true);
+
+    strict.throws(() => conn.format(sql, null), TypeError);
+    strict.throws(() => conn.format(sql, undefined), TypeError);
+  });
+});
