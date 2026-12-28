@@ -41,7 +41,7 @@
     "poku": "^4.5.0",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "browserslist": {
     "production": [
