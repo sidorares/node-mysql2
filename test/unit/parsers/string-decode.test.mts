@@ -1,5 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { describe, it, strict } from 'poku';
+import CharsetToEncoding from '../../../lib/constants/charset_encodings.js';
+import Charsets from '../../../lib/constants/charsets.js';
 import StringParser from '../../../lib/parsers/string.js';
 
 describe('StringParser.decode', () => {
@@ -98,5 +100,44 @@ describe('StringParser.decode', () => {
       StringParser.decode(win1251, 'win1251', 0, win1251.length, {}),
       'привет'
     );
+  });
+});
+
+describe('MySQL latin1', () => {
+  const encoding = CharsetToEncoding[Charsets.LATIN1_SWEDISH_CI];
+  const everyByte = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
+  const decode = (buffer: Buffer) =>
+    StringParser.decode(buffer, encoding, 0, buffer.length);
+
+  it('decodes 80 to 9F as cp1252, keeping its five undefined bytes', () => {
+    strict.equal(
+      decode(everyByte.subarray(0x80, 0xa0)),
+      '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ'
+    );
+  });
+
+  it('returns every byte unchanged after a round trip', () => {
+    strict.deepEqual(
+      StringParser.encode(decode(everyByte), encoding),
+      everyByte
+    );
+  });
+
+  it('decodes the other bytes like ISO 8859-1', () => {
+    const others = Buffer.concat([
+      everyByte.subarray(0, 0x80),
+      everyByte.subarray(0xa0),
+    ]);
+
+    strict.equal(decode(others), others.toString('latin1'));
+  });
+
+  it('encodes a character latin1 lacks as a single "?"', () => {
+    for (const character of ['ł', 'ħ', '中', '\u{1f600}', '\ud800']) {
+      strict.equal(
+        StringParser.encode(character, encoding).toString('latin1'),
+        '?'
+      );
+    }
   });
 });
