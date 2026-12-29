@@ -137,7 +137,8 @@ connection.query(
 
 ### What it measures
 
-- **Clock starts:** when MySQL2 sends the command to the server, not when you call `query()` or `execute()`.
+- **Clock starts:** normally, when MySQL2 sends the command to the server, not when you call `query()` or `execute()`.
+  - With [pipelining](./pipelining.mdx), a command sent ahead of earlier commands starts its timeout when it reaches the front of the queue.
   - A connection runs one command at a time, so time spent queued behind other commands on the same connection is not counted. A query with `timeout: 300` queued behind a `SELECT SLEEP(1)` succeeds after about one second.
   - Time spent waiting for a pool connection is not counted either.
   - For `execute()`, preparing the statement is not counted. The clock starts when the prepared statement is executed.
