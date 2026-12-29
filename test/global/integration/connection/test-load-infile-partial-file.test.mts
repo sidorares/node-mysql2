@@ -54,7 +54,7 @@ await describe('LOCAL INFILE stream that fails after part of the file was sent',
   };
 
   await describe('on a connection', async () => {
-    const connection = createConnection().promise();
+    const connection = createConnection({ pipelining: false }).promise();
     const streamError = new Error('stream failed');
     const failure = await settle(
       connection.query({
@@ -83,7 +83,10 @@ await describe('LOCAL INFILE stream that fails after part of the file was sent',
   });
 
   await describe('in a pool', async () => {
-    const pool = createPool({ connectionLimit: 1 }).promise();
+    const pool = createPool({
+      connectionLimit: 1,
+      pipelining: false,
+    }).promise();
     const threadIdOfNextConnection = async () => {
       const connection = await pool.getConnection();
       const { threadId } = connection;
