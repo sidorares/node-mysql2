@@ -22,7 +22,7 @@ Note that `connection.execute()` will cache the prepared statement for better pe
 
 ## Manual prepare / execute
 
-Manually prepared statements doesn't comes with LRU cache and SHOULD be closed using `statement.close()` instead of `connection.unprepare()`. Each `prepare()` call creates a new server-side statement, which stays open until `statement.close()` is called or the connection closes. Unclosed statements count toward the server's `max_prepared_stmt_count` and are not limited by `maxPreparedStatements`.
+Manually prepared statements do not use the LRU cache and SHOULD be closed using `statement.close()` instead of `connection.unprepare()`. Each `prepare()` call creates a new server-side statement, which stays open until `statement.close()` is called or the connection closes. Unclosed statements count toward the server's `max_prepared_stmt_count` and are not limited by `maxPreparedStatements`.
 
 ```js
 connection.prepare('select ? + ? as tests', (err, statement) => {
