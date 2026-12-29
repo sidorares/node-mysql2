@@ -19,6 +19,7 @@ await describe('Multiple Results', async () => {
     multipleStatements: true,
   });
   const { isMariaDB } = await getMysqlVersion(mysql);
+  mysql.query('SET SESSION session_track_state_change = OFF');
   mysql.query('CREATE TEMPORARY TABLE no_rows (test int)');
   mysql.query('CREATE TEMPORARY TABLE some_rows (test int)');
   mysql.query('INSERT INTO some_rows values(0)');

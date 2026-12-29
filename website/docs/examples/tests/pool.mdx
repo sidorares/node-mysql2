@@ -18,7 +18,7 @@ const pool = require('mysql2').createPool({
 
 setInterval(() => {
   for (let i = 0; i < 5; ++i) {
-    pool.query((err, rows, fields) => {
+    pool.query('SELECT 1', (err, rows, fields) => {
       console.log(rows, fields);
       // Connection is automatically released once query resolves
     });

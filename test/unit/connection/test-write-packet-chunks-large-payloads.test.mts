@@ -78,4 +78,43 @@ describe('writePacket splits payloads above the 16MB protocol limit', () => {
     );
     strict.equal(connection.sequenceId, 2);
   });
+
+  const boundaries: [payloadLength: number, chunkLengths: number[]][] = [
+    [MAX_CHUNK - 4, [MAX_CHUNK - 4]],
+    [MAX_CHUNK - 3, [MAX_CHUNK - 3]],
+    [MAX_CHUNK - 2, [MAX_CHUNK - 2]],
+    [MAX_CHUNK - 1, [MAX_CHUNK - 1]],
+    [MAX_CHUNK, [MAX_CHUNK, 0]],
+    [MAX_CHUNK + 1, [MAX_CHUNK, 1]],
+    [MAX_CHUNK * 2 - 3, [MAX_CHUNK, MAX_CHUNK - 3]],
+    [MAX_CHUNK * 2 - 1, [MAX_CHUNK, MAX_CHUNK - 1]],
+    [MAX_CHUNK * 2, [MAX_CHUNK, MAX_CHUNK, 0]],
+  ];
+
+  for (const [payloadLength, chunkLengths] of boundaries) {
+    it(`splits a ${payloadLength}-byte payload into [${chunkLengths}]`, () => {
+      const written: Buffer[] = [];
+      const connection = createCapturingConnection(written);
+      const buffer = Buffer.allocUnsafe(4 + payloadLength);
+
+      connection.writePacket(new Packet(0, buffer, 0, buffer.length));
+
+      const headers = written.filter((_, index) => index % 2 === 0);
+      const chunks = written.filter((_, index) => index % 2 === 1);
+
+      strict.deepEqual(
+        headers.map((header) => header.readUIntLE(0, 3)),
+        chunkLengths
+      );
+      strict.deepEqual(
+        chunks.map((chunk) => chunk.length),
+        chunkLengths
+      );
+      strict.deepEqual(
+        headers.map((header) => header[3]),
+        chunkLengths.map((_, index) => index)
+      );
+      strict.equal(connection.sequenceId, chunkLengths.length);
+    });
+  }
 });

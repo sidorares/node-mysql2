@@ -143,6 +143,8 @@ export interface ConnectionOptions {
    * A charset name (like utf8mb4) uses a fixed collation (utf8mb4_general_ci), not the server's default.
    * ARMSCII8, DEC8, EUCJPMS, GEOSTD8, KEYBCS2 and SWE7 are rejected with a TypeError: no available encoder
    * matches the server's table for them. Columns in those charsets still work over a UTF8MB4 connection.
+   * A collation with an id above 255 (like utf8mb4_de_pb_0900_ai_ci) does not fit the handshake: the connection
+   * authenticates with UTF8MB4_UNICODE_CI, then runs SET NAMES before it is ready, one extra round trip.
    * (Default: 'UTF8MB4_UNICODE_CI')
    */
   charset?: string;
@@ -336,6 +338,33 @@ export interface ConnectionOptions {
    * (Default: 16000)
    */
   maxPreparedStatements?: number;
+
+  /**
+   * Maximum size, in bytes, of a packet received from the server, including
+   * one the server splits across several 16 MiB fragments. A larger packet
+   * fails the connection with a fatal `ER_NET_PACKET_TOO_LARGE` error, so a
+   * hostile server cannot exhaust the client's memory. Must be a positive
+   * integer.
+   *
+   * (Default: 1073741824, the largest `max_allowed_packet` a MySQL server allows)
+   */
+  maxAllowedPacket?: number;
+
+  /**
+   * Experimental. Lets a connection write queued commands without waiting for
+   * earlier results: `true` allows up to 32 commands in flight, a number sets
+   * the limit (2 or more). Only `execute()` with an already prepared
+   * statement, `prepare()` of ASCII SQL, and `query()` whose formatted SQL is
+   * ASCII and the same in every escaping mode are pipelined, and only for
+   * statements such as SELECT, INSERT, UPDATE or DELETE outside a
+   * transaction. Session changes such as SET or USE, transaction statements
+   * and anything else wait as before. Enabling it stops
+   * advertising `LOCAL_FILES`, so `LOAD DATA LOCAL INFILE` is refused, and it
+   * has no effect with an explicit `LOCAL_FILES` flag.
+   * Commands are pipelined per connection: a pool still hands each connection
+   * to one caller at a time.
+   */
+  pipelining?: boolean | number;
 
   namedPlaceholders?: boolean;
 
