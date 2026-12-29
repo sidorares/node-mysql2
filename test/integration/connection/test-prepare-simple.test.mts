@@ -32,13 +32,9 @@ await describe('Prepare Simple', async () => {
     });
 
     strict(stmt1, 'Expected prepared statement');
-    // @ts-expect-error: TODO: implement typings
     strict.equal(stmt1.query, query1);
-    // @ts-expect-error: TODO: implement typings
     strict(stmt1.id >= 0);
-    // @ts-expect-error: TODO: implement typings
     strict.equal(stmt1.columns.length, 1);
-    // @ts-expect-error: TODO: implement typings
     strict.equal(stmt1.parameters.length, 2);
   });
 

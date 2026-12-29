@@ -26,9 +26,8 @@ await describe('Prepare Then Execute', async () => {
 
     strict(stmt, 'Expected prepared statement');
     strict(columns, 'Expected statement metadata');
-    // @ts-expect-error: TODO: implement typings
     strict.equal(stmt.columns.length, 1);
-    // @ts-expect-error: TODO: implement typings
+    strict.equal(stmt.columns[0].name, 'test');
     strict.equal(stmt.parameters.length, 2);
     strict.deepEqual(rows, [{ test: 235 }]);
     strict.equal(columns[0].name, 'test');
