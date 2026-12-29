@@ -6,7 +6,9 @@ await describe('Result set indexes', async () => {
   const connection = createConnection({ multipleStatements: true });
 
   await it('indexes empty results, OK packets and rows on the query and stream', async () => {
-    const query = connection.query('SELECT 1 WHERE 0; DO 1; SELECT 2');
+    const query = connection.query(
+      'SELECT 1 FROM DUAL WHERE 0; DO 1; SELECT 2'
+    );
     const stream = query.stream();
     const queryIndexes: number[] = [];
     const streamIndexes: number[] = [];
