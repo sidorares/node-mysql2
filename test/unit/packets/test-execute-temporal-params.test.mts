@@ -29,7 +29,10 @@ const { toParameter } =
 
 describe('Execute Temporal parameters', () => {
   it('sends PlainDate as its plain text', () => {
-    strict.equal(reparse(temporal('PlainDate', '2027-03-29')), '2027-03-29');
+    const date = temporal('PlainDate', '2027-03-29');
+    strict.equal(reparse(date), '2027-03-29');
+    const parameter = toParameter(date, 'utf8', 'local', false);
+    strict.equal(parameter.type, 253); // MYSQL_TYPE_VAR_STRING
   });
 
   it('sends PlainTime as its plain text', () => {
@@ -66,15 +69,5 @@ describe('Execute Temporal parameters', () => {
     const parameter = reparse(zoned) as Date;
     strict.equal(parameter instanceof Date, true);
     strict.equal(parameter.getTime(), zoned.epochMilliseconds);
-  });
-
-  it('does not bind PlainDate as JSON', () => {
-    const parameter = toParameter(
-      temporal('PlainDate', '2027-03-29'),
-      'utf8',
-      'local',
-      false
-    );
-    strict.equal(parameter.type, 253); // MYSQL_TYPE_VAR_STRING
   });
 });
