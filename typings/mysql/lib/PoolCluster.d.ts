@@ -65,14 +65,14 @@ declare class PoolCluster extends EventEmitter {
     ) => void
   ): void;
   getConnection(
-    group: string,
+    group: string | RegExp,
     callback: (
       err: NodeJS.ErrnoException | null,
       connection: PoolConnection
     ) => void
   ): void;
   getConnection(
-    group: string,
+    group: string | RegExp,
     selector: string,
     callback: (
       err: NodeJS.ErrnoException | null,
@@ -80,7 +80,7 @@ declare class PoolCluster extends EventEmitter {
     ) => void
   ): void;
 
-  of(pattern: string, selector?: string): PoolNamespace;
+  of(pattern: string | RegExp, selector?: string): PoolNamespace;
 
   on(event: string, listener: (...args: any[]) => void): this;
   on(event: 'online', listener: (nodeId: string) => void): this;

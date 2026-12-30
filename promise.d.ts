@@ -120,10 +120,13 @@ export interface PoolCluster extends EventEmitter {
   [Symbol.asyncDispose](): Promise<void>;
 
   getConnection(): Promise<PoolConnection>;
-  getConnection(group: string): Promise<PoolConnection>;
-  getConnection(group: string, selector: string): Promise<PoolConnection>;
+  getConnection(group: string | RegExp): Promise<PoolConnection>;
+  getConnection(
+    group: string | RegExp,
+    selector: string
+  ): Promise<PoolConnection>;
 
-  of(pattern: string, selector?: string): PoolNamespace;
+  of(pattern: string | RegExp, selector?: string): PoolNamespace;
 
   on(event: string, listener: (...args: any[]) => void): this;
   on(event: 'remove', listener: (nodeId: string) => void): this;
