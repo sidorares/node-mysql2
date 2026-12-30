@@ -184,7 +184,9 @@ await describe('testBasicPool', async () => {
 
   await it(async () => {
     const connResolved = await pool.getConnection();
+    const state = connResolved.state;
     pool.releaseConnection(connResolved);
+    strict.equal(state, 'authenticated');
     const result1 = await pool.query<TttRow[]>('select 1+2 as ttt');
     strict.equal(result1[0][0].ttt, 3);
     const result2 = await pool.query<QqqRow[]>('select 2+2 as qqq');
@@ -325,9 +327,14 @@ await describe('testConnectionProperties', async () => {
     strict.equal(typeof conn.config, 'object');
     strict.ok('queryFormat' in conn.config);
     strict.equal(typeof conn.threadId, 'number');
+    strict.equal(conn.state, 'authenticated');
   });
 
   await conn.end();
+
+  it('reports the current state after end', () => {
+    strict.equal(conn.state, 'disconnected');
+  });
 });
 
 await describe('testPoolConnectionDestroy', async () => {
