@@ -58,6 +58,7 @@ Without an explicit `TypedParameter` or an adopted server-reported integer type,
 - `boolean` -> `TINY` (0 for false, 1 for true)
 - `object` -> depending on prototype:
   - `Date` -> `DATETIME`
+  - `Temporal` values -> `VAR_STRING` with the same text as `query()` (`PlainDateTime` uses a space separator), except `Instant` and `ZonedDateTime`, which are sent as `DATETIME` like a `Date`. To store one in a `JSON` column, wrap it with `TypedParameter.JSON(value)`
   - Plain objects, arrays, and objects with a `toJSON()` method -> `JSON` on MySQL, or JSON-serialized `VAR_STRING` on MariaDB
   - `Buffer`, typed arrays, and `DataView` -> `BLOB`, containing only the bytes they view
 - Other -> `VAR_STRING`
