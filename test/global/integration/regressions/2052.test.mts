@@ -38,11 +38,8 @@ await describe(async () => {
           try {
             strict.equal(err, null, 'expect no error');
 
-            // @ts-expect-error: TODO: implement typings
             strict.equal(result.parameters.length, 0, 'parameters');
-            // @ts-expect-error: TODO: implement typings
             strict.equal(result.columns.length, 51, 'columns');
-            // @ts-expect-error: TODO: implement typings
             strict.equal(result.id, 1, 'id');
 
             resolve(null);
@@ -115,14 +112,12 @@ await describe(async () => {
 
     if (hasIncorrectPrepareParameter) {
       strict.equal(
-        // @ts-expect-error: TODO: implement typings
         stmt.parameters.length,
         0,
         'should report 0 actual parameters when 1 placeholder is used in ORDER BY ?'
       );
     } else {
       strict.equal(
-        // @ts-expect-error: TODO: implement typings
         stmt.parameters.length,
         1,
         'parameters length needs to be 1'
@@ -143,14 +138,12 @@ await describe(async () => {
 
     if (hasIncorrectPrepareParameter) {
       strict.equal(
-        // @ts-expect-error: TODO: implement typings
         stmt.parameters.length,
         1,
         'should report 1 actual parameters when 2 placeholders used in ORDER BY?'
       );
     } else {
       strict.equal(
-        // @ts-expect-error: TODO: implement typings
         stmt.parameters.length,
         2,
         'parameters length needs to be 2'
