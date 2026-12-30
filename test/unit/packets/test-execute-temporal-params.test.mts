@@ -1,6 +1,9 @@
 import { describe, it, strict } from 'poku';
+import mysql from '../../../index.js';
 import Execute from '../../../lib/packets/execute.js';
 import Packet from '../../../lib/packets/packet.js';
+
+const { Types } = mysql;
 
 const temporal = (
   tag: string,
@@ -32,14 +35,14 @@ describe('Execute Temporal parameters', () => {
     const date = temporal('PlainDate', '2027-03-29');
     strict.equal(reparse(date), '2027-03-29');
     const parameter = toParameter(date, 'utf8', 'local', false);
-    strict.equal(parameter.type, 253); // MYSQL_TYPE_VAR_STRING
+    strict.equal(parameter.type, Types.VAR_STRING);
   });
 
   it('sends PlainTime as its plain text', () => {
-    strict.equal(
-      reparse(temporal('PlainTime', '08:40:31.293023')),
-      '08:40:31.293023'
-    );
+    const time = temporal('PlainTime', '08:40:31.293023');
+    strict.equal(reparse(time), '08:40:31.293023');
+    const parameter = toParameter(time, 'utf8', 'local', false);
+    strict.equal(parameter.type, Types.VAR_STRING);
   });
 
   it('sends PlainDateTime with a space separator, like query()', () => {
