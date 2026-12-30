@@ -33,6 +33,43 @@ describe('DateTime packet parsing', () => {
   });
 });
 
+describe('DateTime packet parsing: a zero month or day', () => {
+  const cases: [string, number[]][] = [
+    ['0000-00-00 10:00:00', [7, 0, 0, 0, 0, 10, 0, 0]],
+    ['2024-00-15 10:00:00', [7, 0xe8, 0x07, 0, 15, 10, 0, 0]],
+    ['2024-05-00 10:00:00', [7, 0xe8, 0x07, 5, 0, 10, 0, 0]],
+    ['2024-05-00 00:00:00', [4, 0xe8, 0x07, 5, 0]],
+  ];
+
+  for (const timezone of [undefined, 'local', 'Z', '+05:30']) {
+    for (const [value, bytes] of cases) {
+      it(`reads ${value} as an invalid date, like query() (${timezone})`, () => {
+        const text = Buffer.from([
+          0,
+          0,
+          0,
+          0,
+          value.length,
+          ...Buffer.from(value),
+        ]);
+        const binary = Buffer.from([0, 0, 0, 0, ...bytes, 42]);
+        const packet = new Packets.Packet(0, binary, 0, binary.length);
+        const queried = new Packets.Packet(
+          0,
+          text,
+          0,
+          text.length
+        ).parseDateTime(timezone);
+        const executed = packet.readDateTime(timezone);
+
+        strict.ok(queried instanceof Date && Number.isNaN(queried.getTime()));
+        strict.ok(executed instanceof Date && Number.isNaN(executed.getTime()));
+        strict.equal(packet.readInt8(), 42);
+      });
+    }
+  }
+});
+
 describe('DateTime packet parsing as a string', () => {
   const Types = { DATE: 10, DATETIME: 12 };
   const packetFor = (bytes: number[]) => {
