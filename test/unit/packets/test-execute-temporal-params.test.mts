@@ -1,5 +1,4 @@
 import { describe, it, strict } from 'poku';
-import Types from '../../../lib/constants/types.js';
 import Execute from '../../../lib/packets/execute.js';
 import Packet from '../../../lib/packets/packet.js';
 
@@ -56,6 +55,19 @@ describe('Execute Temporal parameters', () => {
     strict.equal(parameter.getTime(), instant.epochMilliseconds);
   });
 
+  it('sends ZonedDateTime as a datetime like query()', () => {
+    const zoned = temporal(
+      'ZonedDateTime',
+      '2027-03-29T08:40:31.293+00:00[UTC]',
+      {
+        epochMilliseconds: Date.UTC(2027, 2, 29, 8, 40, 31, 293),
+      }
+    );
+    const parameter = reparse(zoned) as Date;
+    strict.equal(parameter instanceof Date, true);
+    strict.equal(parameter.getTime(), zoned.epochMilliseconds);
+  });
+
   it('does not bind PlainDate as JSON', () => {
     const parameter = toParameter(
       temporal('PlainDate', '2027-03-29'),
@@ -63,6 +75,6 @@ describe('Execute Temporal parameters', () => {
       'local',
       false
     );
-    strict.equal(parameter.type, Types.VAR_STRING);
+    strict.equal(parameter.type, 253); // MYSQL_TYPE_VAR_STRING
   });
 });
