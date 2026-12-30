@@ -294,7 +294,7 @@ Attribute values are serialized from JavaScript to MySQL types using the same ru
 | `number`        | `DOUBLE`        | 64-bit floating point        |
 | `boolean`       | `TINY`          | `true` → 1, `false` → 0      |
 | `null`          | `NULL`          | Server sees a NULL attribute |
-| `Date`          | `DATETIME`      |                              |
+| `Date`          | `DATETIME`      | `NULL` for an invalid date   |
 | `Buffer`        | `VAR_STRING`    | Raw bytes                    |
 
 Passing `undefined` as an attribute value will throw a `TypeError`.
