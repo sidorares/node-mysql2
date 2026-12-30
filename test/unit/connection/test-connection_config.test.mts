@@ -38,6 +38,17 @@ describe('ConnectionConfig', () => {
     }, 'Error, the constructor accepts a string but throws an exception');
   });
 
+  it('should accept UTC as the Z timezone without a warning', () => {
+    const warnings: unknown[] = [];
+    const consoleError = console.error;
+    console.error = (warning: unknown) => warnings.push(warning);
+    const { timezone } = new ConnectionConfig({ timezone: 'UTC' });
+    console.error = consoleError;
+
+    strict.equal(timezone, 'Z');
+    strict.deepEqual(warnings, []);
+  });
+
   it('should accept flags string', () => {
     strict.doesNotThrow(() => {
       new ConnectionConfig({

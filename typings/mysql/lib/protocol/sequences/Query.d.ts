@@ -165,7 +165,8 @@ export interface QueryOptions {
   dateStrings?: boolean | Array<'TIMESTAMP' | 'DATETIME' | 'DATE'>;
 
   /**
-   * The timezone used to store local dates. (Default: 'local')
+   * The timezone used to store local dates: 'local', 'Z', 'UTC' (the same as 'Z') or an offset such as '+05:30'.
+   * (Default: 'local')
    */
   timezone?: Timezone;
 }

@@ -9,6 +9,11 @@ import {
 import { Readable } from 'stream';
 
 export class PrepareStatementInfo {
+  readonly query: string;
+  readonly id: number;
+  readonly columns: FieldPacket[];
+  readonly parameters: FieldPacket[];
+
   close(): void;
   execute<
     T extends

@@ -134,10 +134,27 @@ describe('TypedParameter: non-integer encoders', () => {
   it('writes a DATE as the binary date form', () => {
     const bytes = wire(TypedParameter.DATE(new Date(2020, 0, 2, 3, 4, 5)));
 
-    strict.equal(bytes[0], 11);
+    strict.equal(bytes.length, 5);
+    strict.equal(bytes[0], 4);
     strict.equal(bytes.readUInt16LE(1), 2020);
     strict.equal(bytes[3], 1);
     strict.equal(bytes[4], 2);
+  });
+
+  it('reports the length of the bytes a DATE writes', () => {
+    const date = TypedParameter.DATE(new Date(2024, 2, 15, 22, 10, 5));
+
+    strict.equal(encode(date).length, 5);
+    strict.deepEqual(wire(date), Buffer.from([4, 0xe8, 0x07, 3, 15]));
+  });
+
+  it('writes a DATE as the calendar day in the connection timezone', () => {
+    const date = TypedParameter.DATE(new Date(Date.UTC(2024, 2, 15, 22)));
+    const bytes = (timezone: string) =>
+      toParameter(date, 'utf8', timezone, false).value;
+
+    strict.deepEqual(bytes('Z'), Buffer.from([0xe8, 0x07, 3, 15]));
+    strict.deepEqual(bytes('+05:30'), Buffer.from([0xe8, 0x07, 3, 16]));
   });
 
   it('accepts a TIMESTAMP given as a parsable string', () => {
