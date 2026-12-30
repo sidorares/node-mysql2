@@ -1,7 +1,7 @@
 import { Sequence } from './Sequence.js';
 import { OkPacket, RowDataPacket, FieldPacket } from '../packets/index.js';
 import { Readable } from 'stream';
-import { Expand, Raw, Timezone } from 'sql-escaper';
+import { Expand, Raw, TemporalValue, Timezone } from 'sql-escaper';
 import { TypeCast } from '../../parsers/typeCast.js';
 import { TypedParameterValue } from '../../TypedParameter.js';
 
@@ -12,6 +12,7 @@ export type ExecuteValues =
   | bigint
   | boolean
   | Date
+  | TemporalValue
   | null
   | Blob
   | Buffer
