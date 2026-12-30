@@ -367,8 +367,18 @@ export interface ConnectionOptions {
    */
   pipelining?: boolean | number;
 
+  /**
+   * Allow `:name` placeholders, with their values passed as an object. This can also be set per-query.
+   *
+   * (Default: false)
+   */
   namedPlaceholders?: boolean;
 
+  /**
+   * Keep columns that share a name apart when joining tables. If true, each row holds one nested object per table.
+   * If a string (e.g. '_'), it separates the table and column names in each key, as in `users_id`.
+   * This can also be set per-query.
+   */
   nestTables?: boolean | string;
 
   passwordSha1?: string;
@@ -377,6 +387,10 @@ export interface ConnectionOptions {
 
   stream?: any;
 
+  /**
+   * Connection string, e.g. `mysql://user:password@host:3306/database`. Options that are also set explicitly take
+   * precedence over the ones in the string.
+   */
   uri?: string;
 
   connectionLimit?: number;
@@ -391,6 +405,11 @@ export interface ConnectionOptions {
 
   waitForConnections?: boolean;
 
+  /**
+   * Parse rows without generating code at runtime, for environments that forbid `eval`, such as Cloudflare Workers.
+   *
+   * (Default: false)
+   */
   disableEval?: boolean;
 
   /**
@@ -435,6 +454,11 @@ export interface ConnectionOptions {
    */
   jsonStrings?: boolean;
 
+  /**
+   * Make `end()` on a pooled connection close it, instead of releasing it back to the pool with a warning.
+   *
+   * (Default: false)
+   */
   gracefulEnd?: boolean;
 }
 
