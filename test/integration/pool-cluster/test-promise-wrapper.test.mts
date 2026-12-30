@@ -167,6 +167,25 @@ await describe('Pool cluster: POOL_NOEXIST error', async () => {
   poolCluster.end();
 });
 
+await describe('Pool cluster: remove', async () => {
+  const poolCluster = createPoolCluster();
+  poolCluster.add('MASTER', config);
+  poolCluster.add('SLAVE1', config);
+
+  await it('should remove the nodes that match the pattern', async () => {
+    poolCluster.remove('SLAVE*');
+
+    await strict.rejects(poolCluster.getConnection('SLAVE1'), {
+      code: 'POOL_NOEXIST',
+    });
+  });
+
+  const connection = await poolCluster.getConnection('MASTER');
+  connection.release();
+
+  await poolCluster.end();
+});
+
 await describe('Pool cluster: regex pattern matching', async () => {
   const poolCluster = createPoolCluster();
   poolCluster.add('SLAVE1', config);

@@ -115,6 +115,8 @@ export interface PoolCluster extends EventEmitter {
   add(group: string, connectionUri: string): void;
   add(group: string, config: PoolOptions): void;
 
+  remove(pattern: string): void;
+
   end(): Promise<void>;
 
   [Symbol.asyncDispose](): Promise<void>;

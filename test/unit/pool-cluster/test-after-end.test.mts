@@ -24,7 +24,6 @@ await describe('pool cluster remove() after end()', async () => {
   const cluster = await createEndedCluster();
 
   it('should not throw', () => {
-    // @ts-expect-error: TODO: implement typings
     strict.doesNotThrow(() => cluster.remove('NODE'));
   });
 });
