@@ -91,7 +91,8 @@ await describe('Destroying the connection while a command waits for resume()', a
 
   await it('does not write the command to the closed socket', async () => {
     const paused = pauseOnLastResult(connection);
-    connection.query('SELECT 3');
+    // MySQL reports the closed connection to the waiting command, MariaDB doesn't
+    connection.query('SELECT 3').on('error', () => {});
     await paused;
     const socketClosed = closed(connection);
     connection.destroy();
