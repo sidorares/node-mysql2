@@ -9,16 +9,19 @@ const unknownDatabase = { code: 'ER_BAD_DB_ERROR', fatal: true };
 
 await describe('A failed changeUser() on a pooled connection', async () => {
   const pool = createPool({ connectionLimit: 1 }).promise();
+  const connection = await pool.getConnection();
+  const waiting = pool.query<ValueRow[]>('SELECT 1 AS value');
+  const failure = await connection
+    .changeUser(missingDatabase)
+    .catch((error: QueryError) => error);
+  connection.release();
+
+  await it('rejects with the error of the server', () => {
+    strict.equal(failure?.code, unknownDatabase.code);
+    strict.equal(failure?.fatal, true);
+  });
 
   await it('gives the next request a new connection', async () => {
-    const connection = await pool.getConnection();
-    const waiting = pool.query<ValueRow[]>('SELECT 1 AS value');
-
-    await strict.rejects(
-      connection.changeUser(missingDatabase),
-      unknownDatabase
-    );
-    connection.release();
     const [rows] = await waiting;
 
     strict.equal(rows[0].value, 1);
@@ -80,5 +83,69 @@ await describe('changeUser() after end()', async () => {
     const [rows] = await running;
 
     strict.equal(rows[0].value, 1);
+  });
+});
+
+await describe('end() after a changeUser() that fails', async () => {
+  const connection = createConnection();
+  const db = connection.promise();
+  const connectionErrors: Error[] = [];
+  connection.on('error', (error) => connectionErrors.push(error));
+  await db.query('SELECT 1');
+
+  await it('runs the callbacks in order and ends without an error', async () => {
+    const calls: [string, string | undefined][] = [];
+
+    await new Promise<void>((resolve) => {
+      connection.changeUser(missingDatabase, (error) =>
+        calls.push(['changeUser', error?.code])
+      );
+      connection.query('SELECT 1', (error) =>
+        calls.push(['query', error?.code])
+      );
+      connection.end((error) => {
+        calls.push(['end', error?.code]);
+        resolve();
+      });
+    });
+
+    strict.deepEqual(calls, [
+      ['changeUser', unknownDatabase.code],
+      ['query', unknownDatabase.code],
+      ['end', undefined],
+    ]);
+    strict.deepEqual(connectionErrors, []);
+  });
+
+  connection.destroy();
+});
+
+await describe('end() without a callback after a changeUser() that fails', async () => {
+  const connection = createConnection();
+  const connectionErrors: Error[] = [];
+  connection.on('error', (error) => connectionErrors.push(error));
+  await connection.promise().query('SELECT 1');
+
+  await it('leaves the error to the changeUser() callback', async () => {
+    const error = await new Promise<QueryError | null>((resolve) => {
+      connection.changeUser(missingDatabase, resolve);
+      connection.end();
+    });
+
+    strict.equal(error?.code, unknownDatabase.code);
+    strict.deepEqual(connectionErrors, []);
+  });
+
+  connection.destroy();
+});
+
+await describe('pool.end() after a changeUser() that fails', async () => {
+  const pool = createPool({ connectionLimit: 1 }).promise();
+  const connection = await pool.getConnection();
+  const changing = connection.changeUser(missingDatabase);
+  const ending = pool.end();
+
+  await it('settles both promises', async () => {
+    await Promise.all([strict.rejects(changing, unknownDatabase), ending]);
   });
 });
