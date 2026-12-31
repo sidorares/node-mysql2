@@ -1,14 +1,33 @@
-import type { RowDataPacket } from '../../../index.js';
+import type { Connection, RowDataPacket } from '../../../index.js';
 import { describe, it, strict } from 'poku';
 import { createConnection } from '../../common.test.mjs';
 
 type ValueRow = RowDataPacket & { value: number };
 
+// the last result is an OK packet: no more packets follow it
+const rowsThenOk = 'SELECT 1 AS value UNION ALL SELECT 2; SET @paused = 1';
+
+const pauseOnLastResult = (connection: Connection) =>
+  new Promise<void>((resolve) => {
+    let results = 0;
+    connection.query(rowsThenOk).on('result', () => {
+      results++;
+      if (results === 3) {
+        connection.pause();
+        resolve();
+      }
+    });
+  });
+
+const closed = (connection: Connection) =>
+  new Promise<void>((resolve) => {
+    // @ts-expect-error: internal access
+    connection.stream.once('close', resolve);
+  });
+
 await describe('Pausing the connection between two commands', async () => {
   const connection = createConnection({ multipleStatements: true });
   const db = connection.promise();
-  // the last result is an OK packet: no more packets follow it
-  const rowsThenOk = 'SELECT 1 AS value UNION ALL SELECT 2; SET @paused = 1';
 
   await it('starts the queued command when paused on the last result', async () => {
     connection.query(rowsThenOk).on('result', () => {
@@ -64,3 +83,56 @@ await describe('Losing the connection while a command waits for resume()', async
 
   connection.destroy();
 });
+
+await describe('Destroying the connection while a command waits for resume()', async () => {
+  const connection = createConnection({ multipleStatements: true });
+  const errors: Error[] = [];
+  connection.on('error', (error) => errors.push(error));
+
+  await it('does not write the command to the closed socket', async () => {
+    const paused = pauseOnLastResult(connection);
+    connection.query('SELECT 3');
+    await paused;
+    const socketClosed = closed(connection);
+    connection.destroy();
+    connection.resume();
+    await socketClosed;
+
+    strict.deepEqual(errors, []);
+  });
+
+  connection.destroy();
+});
+
+const commandsWithoutCallback = {
+  'an event-style command': (connection: Connection) =>
+    connection.query('SELECT 3'),
+  'a stream': (connection: Connection) => connection.query('SELECT 3').stream(),
+};
+
+for (const [name, start] of Object.entries(commandsWithoutCallback)) {
+  await describe(`Losing the connection while ${name} waits for resume()`, async () => {
+    const connection = createConnection({ multipleStatements: true });
+    const errors: Error[] = [];
+    connection.on('error', (error) => errors.push(error));
+
+    await it('reports the lost connection once', async () => {
+      const paused = pauseOnLastResult(connection);
+      start(connection);
+      await paused;
+      const socketClosed = closed(connection);
+      // @ts-expect-error: internal access
+      connection.stream.destroy();
+      await socketClosed;
+      connection.resume();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      strict.deepEqual(
+        errors.map((error) => 'code' in error && error.code),
+        ['PROTOCOL_CONNECTION_LOST']
+      );
+    });
+
+    connection.destroy();
+  });
+}
