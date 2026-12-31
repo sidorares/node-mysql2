@@ -132,6 +132,15 @@ describe('MySQL latin1', () => {
     strict.equal(decode(others), others.toString('latin1'));
   });
 
+  it('keeps the byte of a character from U+0080 to U+009F, unlike the server', () => {
+    for (let byte = 0x80; byte <= 0x9f; byte++) {
+      strict.deepEqual(
+        StringParser.encode(String.fromCharCode(byte), encoding),
+        Buffer.from([byte])
+      );
+    }
+  });
+
   it('encodes a character latin1 lacks as a single "?"', () => {
     for (const character of ['ł', 'ħ', '中', '\u{1f600}', '\ud800']) {
       strict.equal(
