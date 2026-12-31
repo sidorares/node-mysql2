@@ -1,17 +1,20 @@
 import { Buffer } from 'node:buffer';
 import { describe, it, strict } from 'poku';
+import ConnectionConfig from '../../../lib/connection_config.js';
 import clientConstants from '../../../lib/constants/client.js';
 import Packet from '../../../lib/packets/packet.js';
 import ResultSetHeader from '../../../lib/packets/resultset_header.js';
 
-const mockConnection = {
-  config: {},
+const connectionWith = (options: { flags?: string }) => ({
+  config: new ConnectionConfig(options),
   serverEncoding: 'utf8',
   _handshakePacket: {
     capabilityFlags:
       clientConstants.PROTOCOL_41 + clientConstants.SESSION_TRACK,
   },
-};
+});
+
+const mockConnection = connectionWith({});
 
 const mkpacket = (str: string) => {
   const buf = Buffer.from(str.split(/[ \n]+/).join(''), 'hex');
@@ -40,5 +43,18 @@ describe('OK packet with session track', () => {
       );
       new ResultSetHeader(packet, mockConnection);
     });
+  });
+
+  it('should read the info of a client that turned session tracking off', () => {
+    const info = 'Rows matched: 2  Changed: 1  Warnings: 0';
+    const packet = mkpacket(
+      `2f 00 00 01 00 02 00 02 00 00 00 ${Buffer.from(info).toString('hex')}`
+    );
+    const header = new ResultSetHeader(
+      packet,
+      connectionWith({ flags: '-SESSION_TRACK' })
+    );
+    strict.equal(header.info, info);
+    strict.equal(header.changedRows, 1);
   });
 });
