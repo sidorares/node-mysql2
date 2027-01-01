@@ -60,7 +60,7 @@
   "dependencies": {
     "aws-ssl-profiles": "^1.1.2",
     "generate-function": "^2.3.1",
-    "iconv-lite": "^0.7.3",
+    "iconv-lite": "^1.1.0",
     "long": "^5.3.2",
     "lru.min": "^1.1.5",
     "sql-escaper": "^1.10.0"
