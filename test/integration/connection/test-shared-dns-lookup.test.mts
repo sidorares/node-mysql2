@@ -17,8 +17,7 @@ const countingLookup = (...args: Parameters<typeof dns.lookup>) => {
 };
 
 await describe('Connections that open together share one DNS lookup', async () => {
-  // @ts-expect-error: test stub
-  dns.lookup = countingLookup;
+  Object.assign(dns, { lookup: countingLookup });
   const pool = createPool({ connectionLimit: 8 }).promise();
 
   await it('opens every connection and resolves the host once', async () => {

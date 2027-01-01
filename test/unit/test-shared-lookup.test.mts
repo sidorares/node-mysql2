@@ -31,8 +31,7 @@ const lookupAll = (hostname: string, options: LookupOptions, count: number) =>
   );
 
 await describe('sharedLookup', async () => {
-  // @ts-expect-error: test stub with the callback form only
-  dns.lookup = stubLookup;
+  Object.assign(dns, { lookup: stubLookup });
 
   await it('makes one lookup for callers that wait on the same name and options', async () => {
     pending.length = 0;
@@ -101,13 +100,12 @@ await describe('sharedLookup', async () => {
 
   await it('forgets a lookup that throws, so later callers are not left waiting', async () => {
     pending.length = 0;
-    // @ts-expect-error: test stub with the callback form only
-    dns.lookup = () => {
+    const throwingLookup = () => {
       throw new TypeError('invalid hostname');
     };
+    Object.assign(dns, { lookup: throwingLookup });
     strict.throws(() => sharedLookup('bad', {}, () => {}), TypeError);
-    // @ts-expect-error: test stub with the callback form only
-    dns.lookup = stubLookup;
+    Object.assign(dns, { lookup: stubLookup });
     const result = lookupAll('bad', {}, 1);
     strict.equal(pending.length, 1);
     pending[0].reply(null, '10.0.0.1', 4);
