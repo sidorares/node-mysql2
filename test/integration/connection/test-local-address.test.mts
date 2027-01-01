@@ -1,4 +1,4 @@
-import type { LookupOptions } from 'node:dns';
+import type { LookupAddress, LookupOptions } from 'node:dns';
 import type { Connection } from '../../../index.js';
 import dns from 'node:dns';
 import process from 'node:process';
@@ -8,6 +8,8 @@ import { createServer } from '../../common.test.mjs';
 
 if (typeof Deno !== 'undefined') skip('Deno: process is not terminated');
 
+const hasLoopbackAlias = process.platform !== 'darwin';
+const UNASSIGNED_ADDRESS = '192.0.2.1';
 const sourceAddresses: (string | undefined)[] = [];
 
 const server = await new Promise<ReturnType<typeof createServer>>((resolve) => {
@@ -35,8 +37,7 @@ const connectFrom = async (localAddress: string, host = '127.0.0.1') => {
 };
 
 await describe('localAddress is the source address of the TCP connection', async () => {
-  // macOS only assigns 127.0.0.1 to the loopback interface
-  if (process.platform !== 'darwin') {
+  if (hasLoopbackAlias) {
     await it('should connect from the given address', async () => {
       strict.equal(await connectFrom('127.0.0.2'), null);
       strict.match(String(sourceAddresses.pop()), /(^|:)127\.0\.0\.2$/);
@@ -45,17 +46,21 @@ await describe('localAddress is the source address of the TCP connection', async
 
   await it('should use the address of the host that has the same family', async () => {
     const originalLookup = dns.lookup;
-    // @ts-expect-error: test stub
-    dns.lookup = (
+    const lookupByFamily = (
       _host: string,
       options: LookupOptions,
-      callback: () => void
+      callback: (
+        error: NodeJS.ErrnoException | null,
+        address: string | LookupAddress[],
+        family: number
+      ) => void
     ) =>
       originalLookup(
         options.family === 4 ? '127.0.0.1' : '::1',
         options,
         callback
       );
+    Object.assign(dns, { lookup: lookupByFamily });
 
     const error = await connectFrom('127.0.0.1', 'dual-stack.test');
     dns.lookup = originalLookup;
@@ -64,8 +69,7 @@ await describe('localAddress is the source address of the TCP connection', async
   });
 
   await it('should fail when the machine does not have the address', async () => {
-    // 192.0.2.0/24 is reserved for documentation (RFC 5737)
-    const error = await connectFrom('192.0.2.1');
+    const error = await connectFrom(UNASSIGNED_ADDRESS);
     strict.equal(error?.code, 'EADDRNOTAVAIL');
   });
 });
