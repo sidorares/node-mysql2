@@ -89,11 +89,15 @@ for (const { name, code, refuseLater } of scenarios) {
       server.listen(0, () => resolve(server._server.address().port));
     });
     const rejectingPlugin: AuthPlugin = () => async () => {
+      if (!refuseLater) await refused;
       throw new Error('Token expired');
     };
     const connection = mysql.createConnection({
       port,
       authPlugins: { rejecting_plugin: rejectingPlugin },
+    });
+    const refused = new Promise<void>((resolve) => {
+      connection.once('error', () => resolve());
     });
     const codes: string[] = [];
     connection.on('error', (error) => codes.push(error.code));
