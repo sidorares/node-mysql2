@@ -226,9 +226,7 @@ MySQL's `latin1` is cp1252, so on a `latin1` connection the bytes `80` to `9F` a
 const [rows] = await connection.query({
   sql: 'SELECT id, name FROM legacy',
   typeCast: (field, next) =>
-    field.name === 'name'
-      ? (field.buffer()?.toString('utf8') ?? null)
-      : next(),
+    field.name === 'name' ? (field.buffer()?.toString('utf8') ?? null) : next(),
 });
 ```
 
