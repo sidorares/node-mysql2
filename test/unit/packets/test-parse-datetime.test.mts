@@ -103,6 +103,35 @@ describe('Packet.parseDateTime', () => {
     );
   });
 
+  it('keeps every instant when consecutive values share or change the day', () => {
+    const sequence = [
+      '2020-03-08 01:59:59',
+      '2020-03-08 02:30:00',
+      '2020-03-08 23:59:59.999',
+      '2020-03-09 00:00:00',
+      '2020-03-08 12:00:00',
+      '2021-03-08 12:00:00',
+      '2020-04-08 12:00:00',
+      '2020-03-09 12:00:00',
+      '2020-03-08 00:00:00',
+      '2020-02-31 10:00:00',
+      '2020-03-02 10:00:00',
+      '0099-03-08 10:00:00',
+      '2020-03-08 10:00:00',
+    ];
+    const mismatches: string[] = [];
+    for (const timezone of ['Z', '+05:30', '-08:00', 'local']) {
+      for (const value of [...sequence, ...sequence.slice().reverse()]) {
+        const parsed = parseNonNull(value, timezone);
+        const expected = legacyParse(value, timezone);
+        if (!sameDate(parsed, expected)) {
+          mismatches.push(`${value} @ ${timezone}: ${parsed} vs ${expected}`);
+        }
+      }
+    }
+    strict.deepEqual(mismatches, []);
+  });
+
   it('returns null for SQL NULL', () => {
     const buf = Buffer.concat([Buffer.alloc(4), Buffer.from([0xfb])]);
     const packet = new Packet(0, buf, 0, buf.length);
