@@ -26,6 +26,11 @@ connection.query('select :x + :x as z', { x: 1 }, (err, rows) => {
 connection.query('select ? + ? as z', [1, 1], (err, rows) => {
   // query select 1 + 1 as z
 });
+
+// query() also takes a single value that is not a plain object
+connection.query('select ? as z', 'abc', (err, rows) => {
+  // query select 'abc' as z
+});
 ```
 
 A name inside a string, a backtick identifier, or a comment is left as written and takes no value. While the connection escapes for the [`NO_BACKSLASH_ESCAPES`](#the-no_backslash_escapes-sql-mode) SQL mode, names are read by that mode's rules too.
