@@ -43,6 +43,10 @@ connection.prepare('select ? + ? as tests', (err, statement) => {
 
 Note that you should not use statement after connection reset (`changeUser()`, [`reset()`](/docs/documentation/reset-connection) or disconnect). Statement scope is connection, you need to prepare statement for each new connection in order to use it.
 
+## Result fields
+
+The `fields` of a result describe its columns and are read-only. Once a statement returns the same column definitions again, `execute()` hands every later result the same frozen objects instead of parsing them anew, so assigning to a field property throws a `TypeError` in strict-mode code and does nothing otherwise. To adjust field metadata, copy the properties you need into an object of your own, for example `{ name: field.name, table: field.table, type: field.type }`.
+
 ## Configuration
 
 `maxPreparedStatements` : Each connection keeps the statements prepared by `execute()` in an LRU cache that grows as statements are prepared, up to this limit. Default is `16000`, and the value must be a positive integer. Once the limit is reached, the least recently used statement is dropped from the cache and `closed`.
