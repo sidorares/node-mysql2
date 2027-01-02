@@ -252,7 +252,9 @@ describe('ColumnDefinition: names and fixed fields stay inside the packet', () =
 
 describe('ResultSetHeader: session state changes stay inside the packet', () => {
   const connection = {
-    config: {},
+    config: {
+      clientFlags: ClientConstants.PROTOCOL_41 | ClientConstants.SESSION_TRACK,
+    },
     serverEncoding: 'utf8',
     _handshakePacket: {
       capabilityFlags:

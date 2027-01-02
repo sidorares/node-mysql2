@@ -7,7 +7,9 @@ const overrun = { code: 'PROTOCOL_PACKET_OVERRUN' };
 const neighbour = Buffer.from('NEXT_PACKET_SECRET_0123456789');
 
 const connection = {
-  config: {},
+  config: {
+    clientFlags: ClientConstants.PROTOCOL_41 | ClientConstants.SESSION_TRACK,
+  },
   serverEncoding: 'utf8',
   _handshakePacket: {
     capabilityFlags:
