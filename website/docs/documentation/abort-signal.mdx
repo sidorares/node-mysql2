@@ -1,0 +1,169 @@
+---
+tags:
+  [AbortSignal, AbortController, Cancellation, Timeout, query, execute, Pool]
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Stability } from '@site/src/components/Stability';
+
+# AbortSignal
+
+<Stability
+  level={1.2}
+  message='AbortSignal support is approaching stability.'
+/>
+
+Pass an [`AbortSignal`](https://developer.mozilla.org/docs/Web/API/AbortSignal) as `signal` to `query()`, `execute()` and `pool.getConnection()` to stop waiting for them, for example when the HTTP client that asked for the data has gone away, or a deadline has passed.
+
+:::warning An abort stops the wait, not the server
+MySQL has no way to cancel a statement on the same connection. Once a statement has been sent, the server runs it to the end, even after an abort. If it writes, the write may already have happened.
+
+`err.sent` tells you which case you are in: `false` means the statement never reached the server, `true` means its outcome is unknown.
+:::
+
+## Basic Usage
+
+<Tabs>
+  <TabItem value='Promise' default>
+
+```js
+import mysql from 'mysql2/promise';
+
+const pool = mysql.createPool({
+  host: 'localhost',
+  user: 'root',
+  database: 'test',
+});
+
+try {
+  // highlight-start
+  const [rows] = await pool.query({
+    sql: 'SELECT * FROM orders WHERE customer_id = ?',
+    values: [42],
+    signal: AbortSignal.timeout(2000),
+  });
+  // highlight-end
+  console.log(rows);
+} catch (err) {
+  if (err.name !== 'AbortError') throw err;
+
+  console.log(err.cause.name); // 'TimeoutError'
+  console.log(err.sent); // false if the query never reached the server
+}
+```
+
+  </TabItem>
+  <TabItem value='Callback'>
+
+```js
+const mysql = require('mysql2');
+
+const pool = mysql.createPool({
+  host: 'localhost',
+  user: 'root',
+  database: 'test',
+});
+
+const controller = new AbortController();
+
+// highlight-start
+pool.query(
+  {
+    sql: 'SELECT * FROM orders WHERE customer_id = ?',
+    values: [42],
+    signal: controller.signal,
+  },
+  (err, rows) => {
+    if (err && err.name === 'AbortError') {
+      console.log(err.sent);
+      return;
+    }
+    if (err) throw err;
+    console.log(rows);
+  }
+);
+// highlight-end
+
+controller.abort();
+```
+
+  </TabItem>
+</Tabs>
+
+To combine a request's own signal with a deadline, use [`AbortSignal.any()`](https://developer.mozilla.org/docs/Web/API/AbortSignal/any_static) (Node.js 20.3+):
+
+```js
+const signal = AbortSignal.any([request.signal, AbortSignal.timeout(2000)]);
+const [rows] = await pool.execute({ sql, values, signal });
+```
+
+## What an Abort Does
+
+What happens depends on how far the statement got when the signal fired:
+
+| When the signal fires                              | What MySQL2 does                                                                | `err.sent` |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- | ---------- |
+| Before the call (already aborted)                  | Rejects on the next tick. Nothing is queued.                                    | `false`    |
+| While waiting for a free pool connection           | Takes the request off the pool's queue.                                         | `false`    |
+| While queued behind other commands on a connection | Skips it when its turn comes. It is never sent.                                 | `false`    |
+| After the statement was sent                       | Rejects at once. The connection reads the rest of the reply and throws it away. | `true`     |
+| After the whole reply was read                     | Nothing: the result is delivered.                                               | —          |
+
+When the statement was already sent, the connection stays busy until the server finishes it. Only then does it run its next command, or go back to the pool. This keeps every later query on that connection from reading the aborted query's rows.
+
+For `execute()`, an abort that fires while the statement is being prepared still lets the prepare finish, and the statement is cached as usual. It is never executed, so `err.sent` is `false`.
+
+MySQL2 removes its abort listener as soon as the call settles.
+
+## The Error
+
+| Property | Value                                                                          |
+| -------- | ------------------------------------------------------------------------------ |
+| `name`   | `'AbortError'`                                                                 |
+| `code`   | `'ABORT_ERR'`                                                                  |
+| `sent`   | `false` if the statement never reached the server, `true` if it did            |
+| `cause`  | The signal's `reason`, such as the `TimeoutError` from `AbortSignal.timeout()` |
+
+## Getting a Connection
+
+`pool.getConnection()` accepts the same signal. An abort while the pool is full takes the request off the queue:
+
+```js
+const connection = await pool.getConnection({
+  signal: AbortSignal.timeout(500),
+});
+```
+
+If the pool picks a connection for a request whose signal has just fired, the connection goes straight back to the pool.
+
+## Streams
+
+With `.stream()`, an abort destroys the stream with the `AbortError`. No more rows arrive after it, and the connection drains the rest of the result in the background:
+
+```js
+const stream = connection
+  .query({ sql: 'SELECT * FROM events', signal })
+  .stream();
+```
+
+## With `timeout`
+
+The `timeout` query option behaves like an abort that starts when the query is sent. If both are set, whichever fires first decides the outcome, and the other is ignored.
+
+## LOAD DATA LOCAL INFILE
+
+An abort that fires before the server asks for the file sends an empty file, so nothing is loaded. Once the upload has started, it runs to the end and the server loads the whole file.
+
+## Stopping Work on the Server
+
+An abort does not stop a statement on the server. To bound how long the server works on a statement, set a limit there:
+
+- MySQL: the [`MAX_EXECUTION_TIME`](https://dev.mysql.com/doc/refman/8.4/en/optimizer-hints.html#optimizer-hints-execution-time) optimizer hint or the `max_execution_time` variable (read-only `SELECT` statements only).
+- MariaDB: [`max_statement_time`](https://mariadb.com/kb/en/aborting-statements/).
+
+## Not Covered Yet
+
+- Waiting for a connection through a `PoolCluster`: a `signal` passed to a cluster query takes effect only once the query is on a connection.
+- `connection.prepare()` and `PreparedStatementInfo.execute()`.
+- Opening a connection with `createConnection()`.
