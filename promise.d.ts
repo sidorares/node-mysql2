@@ -25,7 +25,7 @@ declare class QueryableAndExecutableBase extends QueryableBaseClass(
 export interface PreparedStatementInfo {
   close(): Promise<void>;
   execute(
-    parameters: any | any[] | { [param: string]: any }
+    parameters?: any | any[] | { [param: string]: any }
   ): Promise<
     [
       (

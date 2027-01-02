@@ -90,6 +90,13 @@ await describe('testPrepared', async () => {
     strict.equal(rows[0].uuu, 'test');
   });
 
+  const statement = await conn.prepare('SELECT 1 AS total');
+  await it('executes a statement without placeholders or a values array', async () => {
+    const [rows] = await statement.execute();
+    strict.deepEqual(rows, [{ total: 1 }]);
+  });
+  await statement.close();
+
   await conn.end();
 });
 
