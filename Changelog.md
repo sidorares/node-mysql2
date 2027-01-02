@@ -1,5 +1,27 @@
 # Changelog
 
+## [3.27.1](https://github.com/sidorares/node-mysql2/compare/v3.27.0...v3.27.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* accept UTC as a timezone ([#4854](https://github.com/sidorares/node-mysql2/issues/4854)) ([81dc49f](https://github.com/sidorares/node-mysql2/commit/81dc49f564a511f75b1135870387a867f1bd28bd))
+* bind a BigInt for a BIT placeholder as an integer ([#4798](https://github.com/sidorares/node-mysql2/issues/4798)) ([0dcb752](https://github.com/sidorares/node-mysql2/commit/0dcb752ac1f8630af9d42eb28c45bff6241c07c1))
+* bind an invalid Date as NULL in execute() ([#4852](https://github.com/sidorares/node-mysql2/issues/4852)) ([d5e0357](https://github.com/sidorares/node-mysql2/commit/d5e03572e450f1c3a2567c3c8a5026e5b1328b8e))
+* **binlog:** pass an explicit encoding to every binlog string read and write ([#4800](https://github.com/sidorares/node-mysql2/issues/4800)) ([b494633](https://github.com/sidorares/node-mysql2/commit/b494633e6efc65273756929bf731f92eb3f106df))
+* **binlog:** read query event status variables and XID events by their wire layout ([#4799](https://github.com/sidorares/node-mysql2/issues/4799)) ([4cd86ea](https://github.com/sidorares/node-mysql2/commit/4cd86ea18823fe8b7443de1ccc644aa7cbf98dea))
+* **binlog:** stream binlogs written with binlog_checksum=CRC32 ([#4809](https://github.com/sidorares/node-mysql2/issues/4809)) ([30fe9ea](https://github.com/sidorares/node-mysql2/commit/30fe9eab70f2e2b17aaf13e90a1ce52fda8f336d))
+* connect from the address given in `localAddress` ([#4877](https://github.com/sidorares/node-mysql2/issues/4877)) ([8ac6495](https://github.com/sidorares/node-mysql2/commit/8ac6495cb4756a24b249bba2fb9fcff781a1cf5b))
+* **promise:** expose the current connection state ([#4864](https://github.com/sidorares/node-mysql2/issues/4864)) ([1e21beb](https://github.com/sidorares/node-mysql2/commit/1e21beb6a76c0ad8d1c56005bb39a4b86d242740))
+* send TypedParameter.DATE() in the 4-byte date form ([#4849](https://github.com/sidorares/node-mysql2/issues/4849)) ([ccc3f22](https://github.com/sidorares/node-mysql2/commit/ccc3f22269ff5d301d75bff9f9e551e7956ea8c5))
+* **stream:** include the result set index on fields and OK packets ([#4859](https://github.com/sidorares/node-mysql2/issues/4859)) ([a781a04](https://github.com/sidorares/node-mysql2/commit/a781a04ae43a5ca4a0ca358d750508f3a307a799))
+* **typings:** expose metadata on callback prepared statements ([#4860](https://github.com/sidorares/node-mysql2/issues/4860)) ([86bcbd5](https://github.com/sidorares/node-mysql2/commit/86bcbd5ffc1b780d70d0d062d06adc0d69e38bf3))
+
+
+### Performance Improvements
+
+* **connect:** share the DNS lookup in flight between connections to the same host ([#4814](https://github.com/sidorares/node-mysql2/issues/4814)) ([a3b95ba](https://github.com/sidorares/node-mysql2/commit/a3b95ba8b7fa14c61004269c1881c25392a900df))
+
 ## [3.27.0](https://github.com/sidorares/node-mysql2/compare/v3.26.7...v3.27.0) (2026-12-15)
 
 
