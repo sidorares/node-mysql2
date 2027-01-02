@@ -5,13 +5,13 @@ import clientConstants from '../../../lib/constants/client.js';
 import Packet from '../../../lib/packets/packet.js';
 import ResultSetHeader from '../../../lib/packets/resultset_header.js';
 
-const connectionWith = (options: { flags?: string }) => ({
+const connectionWith = (
+  options: { flags?: string[] },
+  capabilityFlags = clientConstants.PROTOCOL_41 | clientConstants.SESSION_TRACK
+) => ({
   config: new ConnectionConfig(options),
   serverEncoding: 'utf8',
-  _handshakePacket: {
-    capabilityFlags:
-      clientConstants.PROTOCOL_41 + clientConstants.SESSION_TRACK,
-  },
+  _handshakePacket: { capabilityFlags },
 });
 
 const mockConnection = connectionWith({});
@@ -45,16 +45,31 @@ describe('OK packet with session track', () => {
     });
   });
 
-  it('should read the info of a client that turned session tracking off', () => {
-    const info = 'Rows matched: 2  Changed: 1  Warnings: 0';
-    const packet = mkpacket(
-      `2f 00 00 01 00 02 00 02 00 00 00 ${Buffer.from(info).toString('hex')}`
-    );
-    const header = new ResultSetHeader(
-      packet,
-      connectionWith({ flags: '-SESSION_TRACK' })
-    );
-    strict.equal(header.info, info);
-    strict.equal(header.changedRows, 1);
-  });
+  // captured from MySQL 8.4 on a connection without SESSION_TRACK
+  const updated = `30 00 00 01 00 02 00 22 00 00 00
+    28 52 6f 77 73 20 6d 61 74 63 68 65 64 3a 20 32
+    20 20 43 68 61 6e 67 65 64 3a 20 31
+    20 20 57 61 72 6e 69 6e 67 73 3a 20 30`;
+  const withoutSessionTrack = {
+    'the client turned it off': connectionWith({ flags: ['-SESSION_TRACK'] }),
+    'the server does not support it': connectionWith(
+      {},
+      clientConstants.PROTOCOL_41
+    ),
+  };
+
+  for (const [reason, connection] of Object.entries(withoutSessionTrack)) {
+    it(`should read the info without its length when ${reason}`, () => {
+      const header = new ResultSetHeader(mkpacket(updated), connection);
+
+      strict.equal(header.info, 'Rows matched: 2  Changed: 1  Warnings: 0');
+      strict.equal(header.changedRows, 1);
+    });
+
+    it(`should read a packet without info when ${reason}`, () => {
+      const packet = mkpacket('07 00 00 01 00 01 00 02 00 00 00');
+
+      strict.equal(new ResultSetHeader(packet, connection).info, '');
+    });
+  }
 });
