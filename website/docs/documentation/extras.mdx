@@ -218,6 +218,20 @@ When the server does not report the change, a stored procedure, a `SET` run thro
 
 :::
 
+### Reading raw bytes from `latin1` columns
+
+MySQL's `latin1` is cp1252, so on a `latin1` connection the bytes `80` to `9F` arrive as characters such as `€` and `’`. If a `latin1` column holds something else, for example UTF-8 text, `Buffer.from(value, 'latin1')` doesn't return those bytes. Read them with `field.buffer()` in a `typeCast`:
+
+```js
+const [rows] = await connection.query({
+  sql: 'SELECT id, name FROM legacy',
+  typeCast: (field, next) =>
+    field.name === 'name' ? (field.buffer()?.toString('utf8') ?? null) : next(),
+});
+```
+
+`field.string('latin1')` also keeps every byte. The `encoding` of these fields is `cp1252`, which isn't an encoding that Node.js `Buffer` supports.
+
 ---
 
 ## Receiving rows as array of columns instead of hash with column name as key:

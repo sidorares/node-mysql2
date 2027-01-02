@@ -66,7 +66,7 @@ describe('ColumnDefinition', () => {
       flags: 0,
       columnType: 0xfd,
       type: 0xfd,
-      encoding: 'latin1',
+      encoding: 'cp1252',
       decimals: 0x1f,
     };
     const packet = ColumnDefinition.toPacket(inputColDef, sequenceId);

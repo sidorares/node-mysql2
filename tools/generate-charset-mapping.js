@@ -24,6 +24,7 @@ const mysql2iconv = {
   utf8mb4: 'utf8',
   utf16le: 'utf16-le',
   ujis: 'eucjp',
+  latin1: 'cp1252',
   // need to check that this is correct mapping
   macce: 'macintosh', // Mac Central European
 };

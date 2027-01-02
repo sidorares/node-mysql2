@@ -52,9 +52,9 @@ describe('replaceUnsafeCharacters', () => {
       ['cp932', '¥'],
       ['eucjp', '¥'],
       ['sjis', '‾'],
-      ['latin1', 'Ŝ'],
-      ['latin1', 'ħ'],
-      ['latin1', '屜'],
+      ['cp1252', 'Ŝ'],
+      ['cp1252', 'ħ'],
+      ['cp1252', '屜'],
       ['binary', 'Ŝ'],
       ['ascii', 'Ŝ'],
       ['ascii', 'é'],
@@ -83,7 +83,7 @@ describe('replaceUnsafeCharacters', () => {
       ['gb18030', '中文\u{1f600}'],
       ['big5', '中文'],
       ['euckr', '한국어'],
-      ['latin1', 'café'],
+      ['cp1252', 'café'],
       ['cp1251', 'привет'],
       ['utf8', '¥Ŝ\u{1f600}'],
       ['cesu8', '¥Ŝ\u{1f600}'],
@@ -96,8 +96,8 @@ describe('replaceUnsafeCharacters', () => {
   });
 
   it('should replace an unrepresentable surrogate pair with a single substitute', () => {
-    strict.strictEqual(replaceUnsafeCharacters('a\u{1f600}b', 'latin1'), 'a?b');
+    strict.strictEqual(replaceUnsafeCharacters('a\u{1f600}b', 'cp1252'), 'a?b');
     strict.strictEqual(replaceUnsafeCharacters('a\u{1f600}b', 'sjis'), 'a?b');
-    strict.strictEqual(replaceUnsafeCharacters('a\ud800b', 'latin1'), 'a?b');
+    strict.strictEqual(replaceUnsafeCharacters('a\ud800b', 'cp1252'), 'a?b');
   });
 });
