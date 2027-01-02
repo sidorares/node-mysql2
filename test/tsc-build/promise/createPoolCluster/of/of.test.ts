@@ -10,3 +10,7 @@ const conn = poolCluster.of('cluster1');
 
 /** @ts-expect-error: PoolNamespace can't be a `PoolConnection` */
 conn.release();
+
+const pattern = /^cluster[12]$/;
+poolCluster.of(pattern, 'ORDER');
+poolCluster.getConnection(pattern, 'ORDER');

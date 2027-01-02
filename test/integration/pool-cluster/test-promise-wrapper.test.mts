@@ -172,7 +172,6 @@ await describe('Pool cluster: regex pattern matching', async () => {
   poolCluster.add('SLAVE1', config);
 
   await it(async () => {
-    // @ts-expect-error: TODO: implement typings
     const connection = await poolCluster.getConnection(/SLAVE[12]/);
     strict.equal(
       // @ts-expect-error: TODO: implement typings
