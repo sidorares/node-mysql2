@@ -29,6 +29,18 @@ describe('ConnectionConfig', () => {
     );
   });
 
+  it('should verify the server identity by default', () => {
+    const config = new ConnectionConfig({ ssl: {} });
+
+    strict.equal(config.ssl.verifyIdentity, true);
+  });
+
+  it('should keep an explicit verifyIdentity false', () => {
+    const config = new ConnectionConfig({ ssl: { verifyIdentity: false } });
+
+    strict.equal(config.ssl.verifyIdentity, false);
+  });
+
   it('should accept string ssl profile', () => {
     strict.doesNotThrow(() => {
       const sslProfile = Object.keys(SSLProfiles)[0];
