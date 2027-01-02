@@ -23,12 +23,14 @@ export interface PoolOptions extends ConnectionOptions {
   connectionLimit?: number;
 
   /**
-   * The maximum number of idle connections. (Default: same as `connectionLimit`)
+   * The maximum number of idle connections. Idle connections are only closed when this is lower than
+   * `connectionLimit`, so the default keeps them all open. (Default: same as `connectionLimit`)
    */
   maxIdle?: number;
 
   /**
-   * The idle connections timeout, in milliseconds. (Default: 60000)
+   * The idle connections timeout, in milliseconds. Has no effect unless `maxIdle` is lower than `connectionLimit`.
+   * (Default: 60000)
    */
   idleTimeout?: number;
 
