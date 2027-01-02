@@ -159,10 +159,10 @@ describe('PacketParser: maxAllowedPacket', () => {
     strict.deepEqual(packets, [1]);
   });
 
-  it('defaults to the 1 GiB MySQL max_allowed_packet ceiling', () => {
+  it("defaults to the MySQL server's 64 MiB max_allowed_packet", () => {
     const parser = new PacketParser(() => {});
 
-    strict.equal(parser.maxAllowedPacket, 1073741824);
+    strict.equal(parser.maxAllowedPacket, 67108864);
   });
 });
 
